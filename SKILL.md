@@ -1,0 +1,137 @@
+---
+name: github-open-source-release
+description: >-
+  Use this skill whenever the user asks to publish, open-source, release, re-release
+  (vNext tag), package, or upload a project, script, CLI tool, or Antigravity
+  plugin/skill/MCP to GitHub. Covers pre-release privacy and git-history audits,
+  0-token environment checks, bilingual README generation, SHA256-verified automated
+  GitHub Releases, and repository About metadata setup.
+---
+
+# GitHub 开源项目标准发布与自动化发版规范
+
+当用户要求将项目、脚本、CLI 工具或 Antigravity 插件/Skill/MCP 上传到 GitHub 公开发布，或为已有仓库发布新版本（Tag Release）时，按本规范执行。
+
+---
+
+## 模式分流与项目分级
+
+### 1. 发布模式（Mode Routing）
+- **首次发布（Full Release）**：目标目录尚未建仓或首次规范化开源 ➔ 完整执行 **阶段 0 ~ 阶段 6**。
+- **增量发版（Incremental Re-release）**：已有 GitHub 仓库发新版本（如 `v1.2.0`）➔ 走快捷通道：
+  1. 确认新版本号、Changelog 要点与是否有 `alpha`/`beta`/`rc` 预发布标识；
+  2. 同步 `package.json` / `plugin.json` 等版本号，并更新 `CHANGELOG.md`；
+  3. 执行 **阶段 5**（隐私扫描 + 本地冒烟验证）；
+  4. 输出发布摘要清单确认后，推送代码与 Tag 并执行 **阶段 6.4** 验收。
+
+### 2. 项目类型分级（Project Profiles）
+- **Profile A（Antigravity 插件 / MCP / Skill）**：需对齐 `plugin.json`、`package.json`、`mcp_config.json`、`hooks.json`、`SKILL.md` 中的名称与版本；提供一键安装脚本（`install.ps1` / `install.sh` / `install.bat`）与打包脚本。
+- **Profile B（Node.js / 前端 / CLI 工具）**：按需提供 `npm` / 一键安装脚本 / Release 离线 ZIP，复用标准 `release.yml`。
+- **Profile C（Python / Go / Rust / 纯脚本 / 通用仓库）**：尊重原生生态（如 `pip`/`uv`、`go install`、`cargo` 或直接下载脚本），**不强求生成 `pack-release.mjs` 或 `.bat`**。
+
+---
+
+## 阶段 0：前置对齐与统一命名确认（第一步必做）
+
+在创建文件或建仓之前，若首轮对话未明确，向用户简短确认：
+1. **发布模式与项目类型**：首次发布还是增量发版？属于 Profile A / B / C 哪一类？
+2. **统一项目名称**：确认 GitHub 仓库名（如为插件/Skill，需与目录名、元数据名称一致）。
+3. **项目初衷与核心痛点**：提炼「为什么做这个项目」以及「与同类方案的本质差异」，写入 README。
+4. **版本、协议与可见性**：确认目标版本号（如 `v1.0.0`）、简要中文更新说明、开源协议（默认 `MIT`）与仓库可见性（默认 `Public`，也可指定 `Private`）。
+
+---
+
+## 阶段 1：0 Token 本地环境自检与准备
+
+**不要手写重复的环境检查命令浪费 Token**，直接运行内置脚本（默认仅做非侵入式检测）：
+- **Windows**：`powershell -NoProfile -ExecutionPolicy Bypass -File "<SKILL_DIR>/scripts/bootstrap-env.ps1"`
+- **macOS / Linux**：`bash "<SKILL_DIR>/scripts/bootstrap-env.sh"`
+
+脚本会自动核验并按退出码（`0` 通过 / `非 0` 阻塞）反馈：
+1. `git`、`node (>= 18)`（供内置 `.mjs` 工具使用）、`gh` 是否就绪；如用户明确同意自动补装，可追加 `-Install`（Windows）或 `--install`（macOS/Linux）。
+2. `gh auth status` 是否已登录，且 Token 是否包含 `repo` 与 **`workflow`** 权限（缺少 `workflow` 无法推送 `.github/workflows/*.yml`，需执行 `gh auth refresh -s repo,workflow`）。
+3. `git config user.name / user.email` 是否配置；若公开仓库使用普通个人邮箱，脚本会提示改用 GitHub 隐私邮箱（`users.noreply.github.com`）。
+4. 所有非交互 Git 推送命令统一设置 `GIT_TERMINAL_PROMPT=0` 与 `GCM_INTERACTIVE=never`，**严禁在无交互终端挂起等待弹窗**。
+
+---
+
+## 阶段 2：仓库初始化与合规基础文件
+
+1. **`LICENSE`**：默认生成 MIT License（当前年份，版权归属用户 GitHub 账号名）。
+2. **`.gitignore`**：屏蔽 `node_modules/`、`.data/`、`dist/`、`*.log`、`temp_*`、`*.bak`、`.env`、`.env.*`（保留 `.env.example`）、`.DS_Store`、`Thumbs.db`。
+3. **`.gitattributes`**：直接复用 `<SKILL_DIR>/templates/.gitattributes`，从 Git 层固化跨平台换行规则（`.sh`/`.mjs`/`.yml`/`.md` 强制 LF，`.bat`/`.cmd` 强制 CRLF）。
+4. **元数据对齐**（Profile A/B）：确保 `plugin.json`、`package.json`、`mcp_config.json`、`hooks.json`、`skills/*/SKILL.md` 中的名称、版本号、`repository`、`homepage`、`license` 一致。
+5. **社区安全与协作文件**（按需）：可复用 `<SKILL_DIR>/templates/SECURITY.md` 补充漏洞反馈指引。
+
+---
+
+## 阶段 3：安装脚本、Changelog 与自包含自动发版流水线
+
+1. **安装与打包（按 Profile 适配）**：
+   - 若提供在线一键安装（`install.ps1` / `install.sh`）：优先 `git clone`/`git pull`，无 `git` 时自动降级下载 GitHub `main.zip` 解压。
+   - 若提供 Windows 离线安装脚本，优先使用英文 ASCII 文件名（如 `install.bat`），避免非中文系统路径转义或解压乱码。
+   - **编码与换行硬性红线**：
+     - `.sh` 脚本 **必须为 LF (`\n`)**；
+     - `.bat` / `.cmd` **必须为 CRLF (`\r\n`)**，使用 `chcp 65001 >nul` 与 `goto` 错误分支（禁止在 `if (...)` 块内书写未转义括号）；
+     - 含中文字符的 `.ps1` **必须保存为 UTF-8 with BOM (`EF BB BF`)**，兼容 Windows PowerShell 5.1。
+2. **版本日志（`CHANGELOG.md`）**：
+   - 复用 `<SKILL_DIR>/templates/CHANGELOG.md` 结构，按 `## vX.Y.Z` 章节记录简要中文更新要点。
+3. **云端自动发版（`.github/workflows/release.yml`）**：
+   - 直接复用 `<SKILL_DIR>/templates/release.yml`（自包含内联 Changelog 提取脚本，**不依赖本机 `<SKILL_DIR>`**）；
+   - 监听 `push.tags: ['v*']`，`permissions: contents: write`，自动识别 `-alpha`/`-beta`/`-rc` 为 prerelease；
+   - 生成发布包与 `SHA256SUMS.txt`，通过 `softprops/action-gh-release@v2` 创建 Release。
+
+---
+
+## 阶段 4：中英双语 README（默认中文）+「项目初衷」
+
+直接基于 `<SKILL_DIR>/templates/README.zh.md` 与 `<SKILL_DIR>/templates/README.en.md` 生成：
+1. **`README.md`（默认中文）**：
+   - 顶部语言切换栏：`**中文** | [English](README.en.md)`；
+   - 标题、徽章（License / Latest Release / Platform）；
+   - **💡 项目初衷**（痛点背景 + 方案差异）；
+   - 核心特性、效果截图/GIF 占位位、前置要求、安装方式（按 Profile 裁剪）、使用说明、目录结构、FAQ、开源协议。
+2. **`README.en.md`（同步英文版）**：
+   - 顶部语言切换栏：`[中文](README.md) | **English**`；
+   - 与中文版结构完全对应的英文文档（含 `Why This Project`）。
+
+---
+
+## 阶段 5：0 Token 强制隐私审查与本地冒烟验证
+
+在 `git commit` 与 `git push` 之前，**必须**完成以下两项检查：
+
+1. **隐私、密钥与换行符扫描**：
+   ```bash
+   # 扫描真实暂存区（git show :file），含中文路径、单反斜杠个人路径、API Key、敏感文件名、.sh/.bat 换行校验
+   node "<SKILL_DIR>/scripts/privacy-check.mjs" --strict-empty
+   ```
+   - 若目标仓库**原本已有本地 Git 历史**，必须额外审计历史提交与全量跟踪文件：
+     ```bash
+     node "<SKILL_DIR>/scripts/privacy-check.mjs" --all --history
+     ```
+   - 若发现历史泄漏，**严禁直接推送**，需先引导用户清理历史或重新初始化干净仓库。
+   - 确认 **0 泄漏（exit 0）** 后才允许提交推送。
+
+2. **本地冒烟验证**：
+   - 校验 `node "<SKILL_DIR>/scripts/extract-changelog.mjs" --tag vX.Y.Z` 可正常提取非空中文说明；
+   - 如有打包脚本（如 `scripts/pack-release.mjs`），本地试跑一次并检查 ZIP 目录清单与 `SHA256SUMS.txt`，验证后清理临时 `dist/` 产物。
+
+---
+
+## 阶段 6：确认门禁、建仓推送、About 补全与 Release 验收
+
+1. **公开推送前确认门禁（Gate）**：
+   向用户展示简明发布摘要：**仓库名、可见性（Public/Private）、目标 Tag、文件数、隐私扫描结果、Release Notes 预览**，确认无误后再执行远程操作。
+2. **建仓与推送**：
+   - 远程仓库不存在时：`gh repo create <owner>/<repo> --public`（或 `--private`）并推送 `main`。
+   - 已有远程仓库时：安全合并后推送 `main`。
+3. **补全仓库右侧 About 信息**：
+   使用 `gh repo edit <owner>/<repo>` 设置：
+   - `--description`（简明英文或双语描述）
+   - `--homepage`（优先项目官网/文档 URL，无官网时设为 `https://github.com/<owner>/<repo>/releases/latest`）
+   - 6~8 个 `--add-topic`
+4. **打标签并验收 Release**：
+   - `git tag -a vX.Y.Z -m "vX.Y.Z"` & `git push origin vX.Y.Z` 触发云端 Release。
+   - 如需本地补录/更新已有 Release 正文，可用 `node "<SKILL_DIR>/scripts/extract-changelog.mjs" --tag vX.Y.Z --out release-notes.md` 后执行 `gh release edit`。
+   - 等待 Actions 完成后，使用 `gh repo view` 与 `gh release view vX.Y.Z` 验收：确认 About 信息已生效、中文 Release Notes、附件与 `SHA256SUMS.txt` 均已就绪。

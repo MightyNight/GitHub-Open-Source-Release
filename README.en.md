@@ -1,0 +1,123 @@
+[中文](README.md) | **English**
+
+# github-open-source-release
+
+[![License](https://img.shields.io/github/license/MightyNight/github-open-source-release)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/MightyNight/github-open-source-release)](https://github.com/MightyNight/github-open-source-release/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#)
+[![Antigravity](https://img.shields.io/badge/Antigravity-Skill-purple)](SKILL.md)
+
+> A standardized GitHub open-source release skill for **Antigravity** featuring **0-token local scripts**, **staged & git-history privacy audits**, **reusable templates**, **bilingual READMEs**, and **SHA256-verified automated GitHub Releases**.
+
+## 💡 Why This Project
+
+- **Pain Point**: Using AI agents to publish local projects to GitHub often wastes tokens regenerating boilerplate checks, risks leaking local user paths, emails, API keys, or dirty git history, trips over cross-platform line endings (`.sh` CRLF, `.bat` LF, missing UTF-8 BOM on `.ps1`), and produces inconsistent READMEs or Releases.
+- **Key Difference**: This skill codifies a deterministic **7-stage release workflow** (supporting both initial releases and incremental `vNext` tags) backed by **0-token local scripts** and **self-contained templates**, keeping your context lean and your public repositories clean.
+
+## ✨ Key Features
+
+- **Dual Mode + 3 Project Profiles**: Handles both initial full releases and incremental `vNext` tag releases, tailored for Antigravity plugins/skills, Node.js/CLI tools, and general repositories.
+- **0-Token Environment Bootstrap**: `bootstrap-env.ps1` / `bootstrap-env.sh` perform non-invasive checks by default for `git`, `node (>= 18)`, `gh`, `repo`/`workflow` scopes, and Git author identity (plus GitHub noreply email tips).
+- **0-Token Privacy & Line-Ending Gate**: `privacy-check.mjs` inspects real Git staged blobs (`git show :file`) with full support for non-ASCII paths, single/double-backslash user paths, hostnames, emails, API keys/tokens, sensitive filenames, and `.sh`/`.bat` line endings, plus `--all --history` for git history audits.
+- **Self-Contained Release Templates**: `templates/release.yml` embeds inline Changelog extraction, `SHA256SUMS.txt` generation, and automatic prerelease detection (`-alpha`/`-beta`/`-rc`).
+- **Bilingual Documentation**: Built-in `templates/README.zh.md` and `templates/README.en.md` skeletons with a dedicated *Why This Project* section.
+
+## 📋 Prerequisites
+
+- **Git**
+- **Node.js >= 18** (for the built-in `.mjs` helper scripts)
+- **GitHub CLI (`gh`)** authenticated with `repo` and `workflow` scopes
+
+## 🚀 Installation
+
+### Option 1: One-Line Online Install (Recommended)
+
+Installs to `~/.gemini/config/skills/github-open-source-release` by default:
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/MightyNight/github-open-source-release/main/install.ps1 | iex
+```
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/MightyNight/github-open-source-release/main/install.sh | bash
+```
+
+### Option 2: Offline Release Package
+
+1. Download `github-open-source-release-v*.zip` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/MightyNight/github-open-source-release/releases/latest).
+2. Extract the archive and run `install.bat` on Windows to install into `%USERPROFILE%\.gemini\config\skills\github-open-source-release`.
+
+### Option 3: Manual Clone (Global or Workspace)
+
+```bash
+# Global (available in all workspaces)
+git clone https://github.com/MightyNight/github-open-source-release.git ~/.gemini/config/skills/github-open-source-release
+
+# Or workspace-local
+git clone https://github.com/MightyNight/github-open-source-release.git .agents/skills/github-open-source-release
+```
+
+## 📖 Usage
+
+### 1. Trigger in Antigravity
+
+Once installed, ask Antigravity naturally:
+- "Publish this project to GitHub with bilingual READMEs and automated Releases"
+- "Cut a new `v1.2.0` release for this repository"
+- "Run a pre-release privacy and secret audit before pushing"
+
+### 2. Run 0-Token Scripts Directly
+
+```bash
+# Check environment (pass -Install on Windows or --install on macOS/Linux to auto-install)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap-env.ps1
+
+# Scan staged files for secrets, personal paths, and line endings
+node scripts/privacy-check.mjs --strict-empty
+
+# Audit all tracked files + full git history
+node scripts/privacy-check.mjs --all --history
+
+# Extract release notes for a tag
+node scripts/extract-changelog.mjs --tag v1.0.0
+
+# Build release ZIP + SHA256SUMS.txt
+node scripts/pack-release.mjs --version v1.0.0
+```
+
+## 📁 Project Structure
+
+```text
+github-open-source-release/
+├── SKILL.md                      # 7-stage release specification
+├── scripts/
+│   ├── bootstrap-env.ps1         # Windows env & scope checker (UTF-8 BOM)
+│   ├── bootstrap-env.sh          # macOS / Linux env & scope checker (LF)
+│   ├── privacy-check.mjs         # Staged / tracked / history privacy scanner
+│   ├── extract-changelog.mjs     # CHANGELOG section extractor
+│   └── pack-release.mjs          # ZIP packager & SHA256SUMS generator
+├── templates/
+│   ├── release.yml               # Self-contained GitHub Actions release workflow
+│   ├── CHANGELOG.md              # Changelog template
+│   ├── README.zh.md              # Chinese README template
+│   ├── README.en.md              # English README template
+│   ├── SECURITY.md               # Security policy template
+│   └── .gitattributes            # Cross-platform EOL rules
+├── .github/workflows/release.yml # Automated release workflow for this repo
+├── install.ps1 / install.sh / install.bat
+├── README.md / README.en.md
+├── CHANGELOG.md / SECURITY.md / LICENSE
+```
+
+## ❓ FAQ
+
+- **Why is pushing `.github/workflows/release.yml` rejected by GitHub?**  
+  Your `gh` token is likely missing the `workflow` scope. Run `gh auth refresh -s repo,workflow` to grant it.
+- **Why is Node.js >= 18 required?**  
+  Even if your target project uses Python, Go, or shell scripts, the skill's zero-dependency helper scripts (`privacy-check.mjs`, `extract-changelog.mjs`) run on Node.js 18+.
+
+## 📄 License
+
+Licensed under the [MIT](LICENSE) License.

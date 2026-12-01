@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build release package and SHA256SUMS.txt
+        run: node scripts/pack-release.mjs --version "${GITHUB_REF_NAME}"
+
+      - name: Extract release notes from CHANGELOG.md
+        id: changelog
+        run: |
+          node scripts/extract-changelog.mjs --tag "${GITHUB_REF_NAME}" --out release-notes.md
+          if echo "${GITHUB_REF_NAME}" | grep -qiE -- '-(alpha|beta|rc)'; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          prerelease: ${{ steps.changelog.outputs.prerelease }}
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
