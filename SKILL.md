@@ -128,7 +128,7 @@ description: >-
    - 已有远程仓库时：安全合并后推送 `main`。
 3. **补全仓库右侧 About 信息**：
    使用 `gh repo edit <owner>/<repo>` 设置：
-   - `--description`（简明英文或双语描述）
+   - `--description`（默认中文，与 `README.md` / `CHANGELOG.md` 保持一致；若用户要求面向纯英文受众可改用英文或中英双语）
    - `--homepage`（优先项目官网/文档 URL，无官网时设为 `https://github.com/<owner>/<repo>/releases/latest`）
    - 6~8 个 `--add-topic`
 4. **打标签并验收 Release**：
