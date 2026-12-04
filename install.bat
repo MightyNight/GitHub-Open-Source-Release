@@ -7,7 +7,7 @@ if "%SRC_DIR:~-1%"=="\" set "SRC_DIR=%SRC_DIR:~0,-1%"
 set "TARGET_DIR=%USERPROFILE%\.gemini\config\skills\github-open-source-release"
 
 echo ========================================================
-echo    github-open-source-release Offline Installer
+echo    GitHub-Open-Source-Release Offline Installer
 echo ========================================================
 echo Source: %SRC_DIR%
 echo Target: %TARGET_DIR%

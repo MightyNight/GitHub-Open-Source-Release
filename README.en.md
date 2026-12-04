@@ -1,9 +1,9 @@
 [中文](README.md) | **English**
 
-# github-open-source-release
+# GitHub-Open-Source-Release
 
-[![License](https://img.shields.io/github/license/MightyNight/github-open-source-release)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/MightyNight/github-open-source-release)](https://github.com/MightyNight/github-open-source-release/releases/latest)
+[![License](https://img.shields.io/github/license/MightyNight/GitHub-Open-Source-Release)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/MightyNight/GitHub-Open-Source-Release)](https://github.com/MightyNight/GitHub-Open-Source-Release/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#)
 [![Antigravity](https://img.shields.io/badge/Antigravity-Skill-purple)](SKILL.md)
 
@@ -16,7 +16,7 @@
 
 ## ✨ Key Features
 
-- **Dual Mode + 3 Project Profiles**: Handles both initial full releases and incremental `vNext` tag releases, tailored for Antigravity plugins/skills, Node.js/CLI tools, and general repositories.
+- **Dual Mode + 3 Project Profiles**: Handles both initial full releases and incremental `vNext` tag releases, tailored for Antigravity plugins/skills, Node.js/CLI tools, and general repositories, with Title-Case naming and GitHub search SEO standards.
 - **0-Token Environment Bootstrap**: `bootstrap-env.ps1` / `bootstrap-env.sh` perform non-invasive checks by default for `git`, `node (>= 18)`, `gh`, `repo`/`workflow` scopes, and Git author identity (plus GitHub noreply email tips).
 - **0-Token Privacy & Line-Ending Gate**: `privacy-check.mjs` inspects real Git staged blobs (`git show :file`) with full support for non-ASCII paths, single/double-backslash user paths, hostnames, emails, API keys/tokens, sensitive filenames, and `.sh`/`.bat` line endings, plus `--all --history` for git history audits.
 - **Self-Contained Release Templates**: `templates/release.yml` embeds inline Changelog extraction, `SHA256SUMS.txt` generation, and automatic prerelease detection (`-alpha`/`-beta`/`-rc`).
@@ -36,27 +36,27 @@ Installs to `~/.gemini/config/skills/github-open-source-release` by default:
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/MightyNight/github-open-source-release/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/MightyNight/GitHub-Open-Source-Release/main/install.ps1 | iex
 ```
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/MightyNight/github-open-source-release/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/MightyNight/GitHub-Open-Source-Release/main/install.sh | bash
 ```
 
 ### Option 2: Offline Release Package
 
-1. Download `github-open-source-release-v*.zip` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/MightyNight/github-open-source-release/releases/latest).
+1. Download `GitHub-Open-Source-Release-v*.zip` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/MightyNight/GitHub-Open-Source-Release/releases/latest).
 2. Extract the archive and run `install.bat` on Windows to install into `%USERPROFILE%\.gemini\config\skills\github-open-source-release`.
 
 ### Option 3: Manual Clone (Global or Workspace)
 
 ```bash
 # Global (available in all workspaces)
-git clone https://github.com/MightyNight/github-open-source-release.git ~/.gemini/config/skills/github-open-source-release
+git clone https://github.com/MightyNight/GitHub-Open-Source-Release.git ~/.gemini/config/skills/github-open-source-release
 
 # Or workspace-local
-git clone https://github.com/MightyNight/github-open-source-release.git .agents/skills/github-open-source-release
+git clone https://github.com/MightyNight/GitHub-Open-Source-Release.git .agents/skills/github-open-source-release
 ```
 
 ## 📖 Usage
@@ -90,7 +90,7 @@ node scripts/pack-release.mjs --version v1.0.0
 ## 📁 Project Structure
 
 ```text
-github-open-source-release/
+GitHub-Open-Source-Release/
 ├── SKILL.md                      # 7-stage release specification
 ├── scripts/
 │   ├── bootstrap-env.ps1         # Windows env & scope checker (UTF-8 BOM)

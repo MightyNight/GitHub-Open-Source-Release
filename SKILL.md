@@ -35,7 +35,9 @@ description: >-
 
 在创建文件或建仓之前，若首轮对话未明确，向用户简短确认：
 1. **发布模式与项目类型**：首次发布还是增量发版？属于 Profile A / B / C 哪一类？
-2. **统一项目名称**：确认 GitHub 仓库名（如为插件/Skill，需与目录名、元数据名称一致）。
+2. **统一项目名称与大小写规范**：确认 GitHub 仓库名、README 展示标题与 Release 压缩包名称，统一采用**实意单词首字母大写（Title-Case）连字符规范**：
+   - 实意词首字母大写，虚词（`in`、`for`、`of`、`to`、`and`、`the`）除非位于首位否则保持小写，专有名词/缩写保持官方大小写（如 `GitHub`、`AI`、`MCP`、`CLI`、`CN`），例如 `GitHub-Open-Source-Release`、`Antigravity-CN`、`Gemini-Web-in-Antigravity`。
+   - **平台强制小写例外**：Antigravity `SKILL.md` 的 frontmatter `name`、本地 Skill 安装目录（`~/.gemini/config/skills/<skill-id>`）及 npm `package.json` 的 `name` 字段须保留全小写连字符格式（如 `github-open-source-release`），确保平台发现与包管理器正常解析。
 3. **项目初衷与核心痛点**：提炼「为什么做这个项目」以及「与同类方案的本质差异」，写入 README。
 4. **版本、协议与可见性**：确认目标版本号（如 `v1.0.0`）、简要中文更新说明、开源协议（默认 `MIT`）与仓库可见性（默认 `Public`，也可指定 `Private`）。
 
@@ -126,11 +128,14 @@ description: >-
 2. **建仓与推送**：
    - 远程仓库不存在时：`gh repo create <owner>/<repo> --public`（或 `--private`）并推送 `main`。
    - 已有远程仓库时：安全合并后推送 `main`。
-3. **补全仓库右侧 About 信息**：
+3. **补全仓库右侧 About 信息与可搜索匹配性（GitHub SEO）**：
    使用 `gh repo edit <owner>/<repo>` 设置：
-   - `--description`（默认中文，与 `README.md` / `CHANGELOG.md` 保持一致；若用户要求面向纯英文受众可改用英文或中英双语）
+   - `--description`（默认中文，与 `README.md` / `CHANGELOG.md` 保持一致；若用户要求面向纯英文受众可改用英文或中英双语），并遵循以下**搜索匹配优化规范**：
+     - **长度控制**：建议 **80~220 字符**（上限 350），在 GitHub 搜索结果卡片中信息密度高且不易截断；
+     - **三类核心关键词自然嵌入**：① **生态/平台词**（如 `Google Antigravity`、`GitHub`、`AI Agent`）；② **核心能力与痛点词 + 中英互补词**（如 `开源发布`、`隐私脱敏/密钥扫描`、`GitHub Actions`、`双语 README`、`SHA256`、`0 Token`）；③ **产物形态词**（如 `Skill`、`MCP`、`CLI`）；
+     - **去虚词**：避免“强大/神器/极致”等空泛修饰，全部使用可被检索的具体功能词。
    - `--homepage`（优先项目官网/文档 URL，无官网时设为 `https://github.com/<owner>/<repo>/releases/latest`）
-   - 6~8 个 `--add-topic`
+   - **6~10 个 `--add-topic`**：补充描述中未展开的英文同义词与生态标签（如 `secret-scanning`、`github-actions`、`release-automation`、`agent-skills`），与中文简介形成中英双语检索矩阵。
 4. **打标签并验收 Release**：
    - `git tag -a vX.Y.Z -m "vX.Y.Z"` & `git push origin vX.Y.Z` 触发云端 Release。
    - 如需本地补录/更新已有 Release 正文，可用 `node "<SKILL_DIR>/scripts/extract-changelog.mjs" --tag vX.Y.Z --out release-notes.md` 后执行 `gh release edit`。

@@ -19,7 +19,7 @@ function detectVersionFromChangelog() {
 
 const rawVersion = getArg('--version', process.env.RELEASE_VERSION || detectVersionFromChangelog());
 const version = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`;
-const pkgName = 'github-open-source-release';
+const pkgName = 'GitHub-Open-Source-Release';
 const distDir = path.resolve('dist');
 const stageRoot = path.join(distDir, 'stage');
 const stagePkgDir = path.join(stageRoot, pkgName);

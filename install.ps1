@@ -3,11 +3,11 @@
 )
 
 $ErrorActionPreference = "Stop"
-$RepoUrl = "https://github.com/MightyNight/github-open-source-release.git"
-$ZipUrl = "https://github.com/MightyNight/github-open-source-release/archive/refs/heads/main.zip"
+$RepoUrl = "https://github.com/MightyNight/GitHub-Open-Source-Release.git"
+$ZipUrl = "https://github.com/MightyNight/GitHub-Open-Source-Release/archive/refs/heads/main.zip"
 
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "   Installing github-open-source-release Skill" -ForegroundColor Cyan
+Write-Host "   Installing GitHub-Open-Source-Release Skill" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host "Target: $TargetDir" -ForegroundColor Gray
 
@@ -38,7 +38,11 @@ if ($gitCmd) {
     try {
         Invoke-WebRequest -Uri $ZipUrl -OutFile $zipFile -UseBasicParsing
         Expand-Archive -Path $zipFile -DestinationPath $tmpRoot -Force
-        $extracted = Join-Path $tmpRoot "github-open-source-release-main"
+        $extracted = Join-Path $tmpRoot "GitHub-Open-Source-Release-main"
+        if (-not (Test-Path $extracted)) {
+            $fallback = Get-ChildItem -Path $tmpRoot -Directory | Select-Object -First 1
+            if ($fallback) { $extracted = $fallback.FullName }
+        }
         if (-not (Test-Path $extracted)) {
             throw "Extracted folder not found."
         }

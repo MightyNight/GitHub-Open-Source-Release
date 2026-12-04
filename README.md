@@ -1,9 +1,9 @@
 **中文** | [English](README.en.md)
 
-# github-open-source-release
+# GitHub-Open-Source-Release
 
-[![License](https://img.shields.io/github/license/MightyNight/github-open-source-release)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/MightyNight/github-open-source-release)](https://github.com/MightyNight/github-open-source-release/releases/latest)
+[![License](https://img.shields.io/github/license/MightyNight/GitHub-Open-Source-Release)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/MightyNight/GitHub-Open-Source-Release)](https://github.com/MightyNight/GitHub-Open-Source-Release/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#)
 [![Antigravity](https://img.shields.io/badge/Antigravity-Skill-purple)](SKILL.md)
 
@@ -16,7 +16,7 @@
 
 ## ✨ 核心特性
 
-- **双模式 + 三级项目适配**：支持「首次完整发布」与「增量发版（vNext）」，并针对 Antigravity 插件/Skill、Node.js/CLI、通用仓库自动裁剪产物。
+- **双模式 + 三级项目适配**：支持「首次完整发布」与「增量发版（vNext）」，并针对 Antigravity 插件/Skill、Node.js/CLI、通用仓库自动裁剪产物；内置实意词首字母大写（Title-Case）命名规范与 GitHub 搜索 SEO（About/Topics）优化标准。
 - **0 Token 本地环境自检**：`bootstrap-env.ps1` / `bootstrap-env.sh` 默认非侵入式检查 `git`、`node (>= 18)`、`gh`、`repo`/`workflow` 权限与 Git 提交身份（含隐私邮箱提醒），仅在显式传 `-Install`/`--install` 时补装。
 - **0 Token 隐私与安全门禁**：`privacy-check.mjs` 直接读取 Git 暂存区真实 Blob（支持中文路径、单/双反斜杠个人路径、设备名、邮箱、主流 API Key/Token、敏感文件名及 `.sh`/`.bat` 换行符），支持 `--all --history` 审计 Git 历史。
 - **自包含云端发版模板**：`templates/release.yml` 内联 Changelog 提取与 `SHA256SUMS.txt` 生成逻辑，支持 `-alpha`/`-beta`/`-rc` 自动标记为 Pre-release，不依赖本地 Skill 目录。
@@ -36,27 +36,27 @@
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/MightyNight/github-open-source-release/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/MightyNight/GitHub-Open-Source-Release/main/install.ps1 | iex
 ```
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/MightyNight/github-open-source-release/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/MightyNight/GitHub-Open-Source-Release/main/install.sh | bash
 ```
 
 ### 方式二：Release 离线安装包
 
-1. 前往 [GitHub Releases](https://github.com/MightyNight/github-open-source-release/releases/latest) 下载 `github-open-source-release-v*.zip` 与 `SHA256SUMS.txt`；
+1. 前往 [GitHub Releases](https://github.com/MightyNight/GitHub-Open-Source-Release/releases/latest) 下载 `GitHub-Open-Source-Release-v*.zip` 与 `SHA256SUMS.txt`；
 2. 解压后，Windows 用户双击运行 `install.bat` 即可自动部署到 `%USERPROFILE%\.gemini\config\skills\github-open-source-release`。
 
 ### 方式三：手动克隆（全局或项目级）
 
 ```bash
 # 全局安装（所有项目生效）
-git clone https://github.com/MightyNight/github-open-source-release.git ~/.gemini/config/skills/github-open-source-release
+git clone https://github.com/MightyNight/GitHub-Open-Source-Release.git ~/.gemini/config/skills/github-open-source-release
 
 # 或仅安装到当前工作区
-git clone https://github.com/MightyNight/github-open-source-release.git .agents/skills/github-open-source-release
+git clone https://github.com/MightyNight/GitHub-Open-Source-Release.git .agents/skills/github-open-source-release
 ```
 
 ## 📖 使用说明
@@ -90,7 +90,7 @@ node scripts/pack-release.mjs --version v1.0.0
 ## 📁 目录结构
 
 ```text
-github-open-source-release/
+GitHub-Open-Source-Release/
 ├── SKILL.md                      # 7 阶段标准发布规范（主入口）
 ├── scripts/
 │   ├── bootstrap-env.ps1         # Windows 环境与权限自检脚本（UTF-8 BOM）

@@ -10,7 +10,7 @@ $script:HasErrors = $false
 $DoInstall = $Install.IsPresent -and (-not $CheckOnly.IsPresent)
 
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "   github-open-source-release 本地环境自检与准备" -ForegroundColor Cyan
+Write-Host "   GitHub-Open-Source-Release 本地环境自检与准备" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 
 function Refresh-SessionPath {

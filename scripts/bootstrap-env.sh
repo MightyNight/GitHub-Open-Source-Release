@@ -12,7 +12,7 @@ done
 HAS_ERRORS=0
 
 echo "========================================================"
-echo "   github-open-source-release 本地环境自检与准备"
+echo "   GitHub-Open-Source-Release 本地环境自检与准备"
 echo "========================================================"
 
 install_pkg() {

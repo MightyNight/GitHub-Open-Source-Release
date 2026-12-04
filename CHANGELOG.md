@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to `github-open-source-release` will be documented in this file.
+All notable changes to `GitHub-Open-Source-Release` will be documented in this file.
+
+## v1.0.1 (2026-12-04)
+
+### 优化 (Changed)
+- **实意词首字母大写命名规范**：在 `SKILL.md` 阶段 0 新增 Title-Case 命名标准，GitHub 仓库、展示标题与 Release 包名统一采用实意词首字母大写（如 `GitHub-Open-Source-Release`），同时明确保留 Antigravity `SKILL.md` `name` 与本地 Skill 目录的小写兼容例外。
+- **GitHub 搜索匹配性（SEO）规范**：在 `SKILL.md` 阶段 6 补充 About 简介长度（80~220 字符）、生态词/痛点词/产物词三要素嵌入及 6~10 个英文 Topics 矩阵规范。
+- **仓库更名与脚本健壮性**：将 GitHub 仓库与发行包正式更名为 `GitHub-Open-Source-Release`，并增强 `install.ps1` / `install.sh` 对解压目录的自适应匹配。
 
 ## v1.0.0 (2026-12-02)
 

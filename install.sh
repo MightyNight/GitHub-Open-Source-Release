@@ -14,11 +14,11 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-REPO_URL="https://github.com/MightyNight/github-open-source-release.git"
-TAR_URL="https://github.com/MightyNight/github-open-source-release/archive/refs/heads/main.tar.gz"
+REPO_URL="https://github.com/MightyNight/GitHub-Open-Source-Release.git"
+TAR_URL="https://github.com/MightyNight/GitHub-Open-Source-Release/archive/refs/heads/main.tar.gz"
 
 echo "========================================================"
-echo "   Installing github-open-source-release Skill"
+echo "   Installing GitHub-Open-Source-Release Skill"
 echo "========================================================"
 echo "Target: $TARGET_DIR"
 
@@ -44,7 +44,11 @@ else
   curl -fsSL "$TAR_URL" -o "$TMP_DIR/main.tar.gz"
   tar -xzf "$TMP_DIR/main.tar.gz" -C "$TMP_DIR"
   rm -rf "$TARGET_DIR"
-  mv "$TMP_DIR/github-open-source-release-main" "$TARGET_DIR"
+  EXTRACTED_DIR="$TMP_DIR/GitHub-Open-Source-Release-main"
+  if [ ! -d "$EXTRACTED_DIR" ]; then
+    EXTRACTED_DIR="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+  fi
+  mv "$EXTRACTED_DIR" "$TARGET_DIR"
 fi
 
 chmod +x "$TARGET_DIR/scripts/bootstrap-env.sh" "$TARGET_DIR/install.sh" 2>/dev/null || true
