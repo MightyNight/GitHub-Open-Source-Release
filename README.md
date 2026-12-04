@@ -17,7 +17,7 @@
 ## ✨ 核心特性
 
 - **双模式 + 三级项目适配**：支持「首次完整发布」与「增量发版（vNext）」，并针对 Antigravity 插件/Skill、Node.js/CLI、通用仓库自动裁剪产物；内置实意词首字母大写（Title-Case）命名规范与 GitHub 搜索 SEO（About/Topics）优化标准。
-- **0 Token 本地环境自检**：`bootstrap-env.ps1` / `bootstrap-env.sh` 默认非侵入式检查 `git`、`node (>= 18)`、`gh`、`repo`/`workflow` 权限与 Git 提交身份（含隐私邮箱提醒），仅在显式传 `-Install`/`--install` 时补装。
+- **0 Token 本地环境自检**：`bootstrap-env.ps1` / `bootstrap-env.sh` 默认非侵入式检查 `git`、`node (>= 18)`、`gh`、`repo`/`workflow` 权限与 Git 提交身份，仅在显式传 `-Install`/`--install` 时补装。
 - **0 Token 隐私与安全门禁**：`privacy-check.mjs` 直接读取 Git 暂存区真实 Blob（支持中文路径、单/双反斜杠个人路径、设备名、邮箱、主流 API Key/Token、敏感文件名及 `.sh`/`.bat` 换行符），支持 `--all --history` 审计 Git 历史。
 - **自包含云端发版模板**：`templates/release.yml` 内联 Changelog 提取与 `SHA256SUMS.txt` 生成逻辑，支持 `-alpha`/`-beta`/`-rc` 自动标记为 Pre-release，不依赖本地 Skill 目录。
 - **中英双语规范**：内置 `templates/README.zh.md` 与 `templates/README.en.md` 骨架，突出「项目初衷」与清晰的安装指引。

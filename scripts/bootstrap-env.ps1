@@ -147,9 +147,6 @@ if ($gitCmd) {
     $gitEmail = (& git config user.email 2>$null)
     if ($gitName -and $gitEmail) {
         Write-Host "  ✓ Git 提交身份: $gitName <$gitEmail>" -ForegroundColor Green
-        if ($gitEmail -notmatch "@users\.noreply\.github\.com$") {
-            Write-Host "  ℹ 隐私提示: 公开仓库建议使用 GitHub 隐私邮箱 (<id>+<user>@users.noreply.github.com)，避免个人邮箱暴露在提交历史中。" -ForegroundColor DarkYellow
-        }
     } else {
         Write-Host "  ✗ 未配置 Git user.name / user.email，请先执行 git config --global 设置。" -ForegroundColor Red
         $script:HasErrors = $true

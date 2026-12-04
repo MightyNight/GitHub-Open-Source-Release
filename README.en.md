@@ -17,7 +17,7 @@
 ## ✨ Key Features
 
 - **Dual Mode + 3 Project Profiles**: Handles both initial full releases and incremental `vNext` tag releases, tailored for Antigravity plugins/skills, Node.js/CLI tools, and general repositories, with Title-Case naming and GitHub search SEO standards.
-- **0-Token Environment Bootstrap**: `bootstrap-env.ps1` / `bootstrap-env.sh` perform non-invasive checks by default for `git`, `node (>= 18)`, `gh`, `repo`/`workflow` scopes, and Git author identity (plus GitHub noreply email tips).
+- **0-Token Environment Bootstrap**: `bootstrap-env.ps1` / `bootstrap-env.sh` perform non-invasive checks by default for `git`, `node (>= 18)`, `gh`, `repo`/`workflow` scopes, and Git author identity.
 - **0-Token Privacy & Line-Ending Gate**: `privacy-check.mjs` inspects real Git staged blobs (`git show :file`) with full support for non-ASCII paths, single/double-backslash user paths, hostnames, emails, API keys/tokens, sensitive filenames, and `.sh`/`.bat` line endings, plus `--all --history` for git history audits.
 - **Self-Contained Release Templates**: `templates/release.yml` embeds inline Changelog extraction, `SHA256SUMS.txt` generation, and automatic prerelease detection (`-alpha`/`-beta`/`-rc`).
 - **Bilingual Documentation**: Built-in `templates/README.zh.md` and `templates/README.en.md` skeletons with a dedicated *Why This Project* section.

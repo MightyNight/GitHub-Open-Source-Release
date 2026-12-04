@@ -52,7 +52,7 @@ description: >-
 脚本会自动核验并按退出码（`0` 通过 / `非 0` 阻塞）反馈：
 1. `git`、`node (>= 18)`（供内置 `.mjs` 工具使用）、`gh` 是否就绪；如用户明确同意自动补装，可追加 `-Install`（Windows）或 `--install`（macOS/Linux）。
 2. `gh auth status` 是否已登录，且 Token 是否包含 `repo` 与 **`workflow`** 权限（缺少 `workflow` 无法推送 `.github/workflows/*.yml`，需执行 `gh auth refresh -s repo,workflow`）。
-3. `git config user.name / user.email` 是否配置；若公开仓库使用普通个人邮箱，脚本会提示改用 GitHub 隐私邮箱（`users.noreply.github.com`）。
+3. `git config user.name / user.email` 是否配置（**默认直接沿用本地已配置的 Git 提交身份，无需因非 noreply 邮箱额外询问用户**）。
 4. 所有非交互 Git 推送命令统一设置 `GIT_TERMINAL_PROMPT=0` 与 `GCM_INTERACTIVE=never`，**严禁在无交互终端挂起等待弹窗**。
 
 ---

@@ -104,9 +104,6 @@ if command -v git >/dev/null 2>&1; then
   GIT_EMAIL="$(git config user.email 2>/dev/null || true)"
   if [ -n "$GIT_NAME" ] && [ -n "$GIT_EMAIL" ]; then
     echo "  ✓ Git 提交身份: $GIT_NAME <$GIT_EMAIL>"
-    if ! echo "$GIT_EMAIL" | grep -qE "@users\.noreply\.github\.com$"; then
-      echo "  ℹ 隐私提示: 公开仓库建议使用 GitHub 隐私邮箱 (<id>+<user>@users.noreply.github.com)。"
-    fi
   else
     echo "  ✗ 未配置 Git user.name / user.email"
     HAS_ERRORS=1
