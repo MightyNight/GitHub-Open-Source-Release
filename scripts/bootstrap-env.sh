@@ -114,6 +114,12 @@ else
 fi
 
 echo "========================================================"
+if command -v node >/dev/null 2>&1 && [ "${DISABLE_UPDATE_CHECK:-0}" != "1" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if [ -f "$SCRIPT_DIR/check-update.mjs" ]; then
+    node "$SCRIPT_DIR/check-update.mjs" || true
+  fi
+fi
 if [ "$HAS_ERRORS" -ne 0 ]; then
   echo "结果: 环境自检未完全通过，请按上述提示处理。"
   exit 1

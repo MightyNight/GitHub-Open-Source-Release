@@ -56,6 +56,19 @@ cd <REPO>
 
 Provide the most common commands or integration examples.
 
+### Check & Update
+
+```bash
+# Check latest GitHub release (24h cached by default; pass --force to bypass cache)
+node scripts/check-update.mjs --force
+
+# Apply update safely (runs git pull --ff-only only on a clean git tree)
+node scripts/check-update.mjs --apply
+
+# Disable update check (optional)
+# DISABLE_UPDATE_CHECK=1
+```
+
 ## 📁 Project Structure
 
 ```text

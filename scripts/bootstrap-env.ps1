@@ -157,6 +157,12 @@ if ($gitCmd) {
 }
 
 Write-Host "========================================================" -ForegroundColor Cyan
+if ($nodeCmd -and $env:DISABLE_UPDATE_CHECK -ne '1') {
+    $updateScript = Join-Path $PSScriptRoot "check-update.mjs"
+    if (Test-Path $updateScript) {
+        try { & node $updateScript } catch {}
+    }
+}
 if ($script:HasErrors) {
     Write-Host "结果: 环境自检未完全通过，请按上述提示处理。" -ForegroundColor Red
     exit 1

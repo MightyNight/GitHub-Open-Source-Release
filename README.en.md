@@ -21,6 +21,7 @@
 - **0-Token Privacy & Line-Ending Gate**: `privacy-check.mjs` inspects real Git staged blobs (`git show :file`) with full support for non-ASCII paths, single/double-backslash user paths, hostnames, emails, API keys/tokens, sensitive filenames, and `.sh`/`.bat` line endings, plus `--all --history` for git history audits.
 - **Self-Contained Release Templates**: `templates/release.yml` embeds inline Changelog extraction, `SHA256SUMS.txt` generation, and automatic prerelease detection (`-alpha`/`-beta`/`-rc`).
 - **Bilingual Documentation**: Built-in `templates/README.zh.md` and `templates/README.en.md` skeletons with a dedicated *Why This Project* section.
+- **Built-In Online Update Checker (Default)**: Includes `templates/check-update.mjs` and `templates/update-hook.json` with 24h TTL caching, update notifications (`notify`), safe silent auto-update (`silent` / `--apply`, running `git pull --ff-only` only on a clean working tree), and `DISABLE_UPDATE_CHECK=1` opt-out.
 
 ## 📋 Prerequisites
 
@@ -84,7 +85,17 @@ node scripts/privacy-check.mjs --all --history
 node scripts/extract-changelog.mjs --tag v1.0.0
 
 # Build release ZIP + SHA256SUMS.txt
-node scripts/pack-release.mjs --version v1.0.0
+node scripts/pack-release.mjs --version v1.1.0
+
+# Check latest GitHub release (24h cached by default; pass --force to bypass cache)
+node scripts/check-update.mjs --force
+
+# Apply update safely (runs git pull --ff-only only on a clean git tree)
+node scripts/check-update.mjs --apply
+
+# Optional: silent mode or disable update check
+# node scripts/check-update.mjs --mode silent
+# DISABLE_UPDATE_CHECK=1
 ```
 
 ## 📁 Project Structure
@@ -97,9 +108,12 @@ GitHub-Open-Source-Release/
 │   ├── bootstrap-env.sh          # macOS / Linux env & scope checker (LF)
 │   ├── privacy-check.mjs         # Staged / tracked / history privacy scanner
 │   ├── extract-changelog.mjs     # CHANGELOG section extractor
+│   ├── check-update.mjs          # Online update checker & safe self-updater
 │   └── pack-release.mjs          # ZIP packager & SHA256SUMS generator
 ├── templates/
 │   ├── release.yml               # Self-contained GitHub Actions release workflow
+│   ├── check-update.mjs          # Reusable online update-check / silent-update template
+│   ├── update-hook.json          # Antigravity plugin SessionStart update hook template
 │   ├── CHANGELOG.md              # Changelog template
 │   ├── README.zh.md              # Chinese README template
 │   ├── README.en.md              # English README template

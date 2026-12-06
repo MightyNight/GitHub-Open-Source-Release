@@ -56,6 +56,19 @@ cd <REPO>
 
 给出最常用命令或集成示例。
 
+### 检查与更新
+
+```bash
+# 检查线上最新版本（默认 24 小时缓存提醒，加 --force 强制检查）
+node scripts/check-update.mjs --force
+
+# 一键安全更新（仅在干净 Git 工作区执行 git pull --ff-only）
+node scripts/check-update.mjs --apply
+
+# 关闭更新检测（可选）
+# DISABLE_UPDATE_CHECK=1
+```
+
 ## 📁 目录结构
 
 ```text

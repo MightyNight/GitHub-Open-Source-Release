@@ -2,6 +2,14 @@
 
 All notable changes to `GitHub-Open-Source-Release` will be documented in this file.
 
+## v1.1.0 (2026-12-07)
+
+### 新增 (Added)
+- **在线更新检测与自更新标准（默认标配）**：
+  - 新增可复用模板 `templates/check-update.mjs` 与 `templates/update-hook.json`，支持 GitHub Latest Release 检测、24 小时 `os.tmpdir()` 节流缓存、离线/超时静默容错及 `DISABLE_UPDATE_CHECK=1` 关闭开关。
+  - 支持 `notify`（默认，输出版本对比、更新摘要与一键更新指令）与 `silent` / `--apply`（仅在干净 Git 工作区执行 `git pull --ff-only`，存在未提交修改时自动降级为提醒，绝不覆盖本地改动）。
+  - 本 Skill 已同步集成 `scripts/check-update.mjs`，并在 `bootstrap-env.ps1` / `bootstrap-env.sh` 中非阻塞接入自动检测。
+
 ## v1.0.1 (2026-12-04)
 
 ### 优化 (Changed)

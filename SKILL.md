@@ -4,8 +4,9 @@ description: >-
   Use this skill whenever the user asks to publish, open-source, release, re-release
   (vNext tag), package, or upload a project, script, CLI tool, or Antigravity
   plugin/skill/MCP to GitHub. Covers pre-release privacy and git-history audits,
-  0-token environment checks, bilingual README generation, SHA256-verified automated
-  GitHub Releases, and repository About metadata setup.
+  0-token environment checks, built-in GitHub online update checking (notify / safe
+  silent auto-update), bilingual README generation, SHA256-verified automated GitHub
+  Releases, and repository About metadata setup.
 ---
 
 # GitHub 开源项目标准发布与自动化发版规范
@@ -40,6 +41,7 @@ description: >-
    - **平台强制小写例外**：Antigravity `SKILL.md` 的 frontmatter `name`、本地 Skill 安装目录（`~/.gemini/config/skills/<skill-id>`）及 npm `package.json` 的 `name` 字段须保留全小写连字符格式（如 `github-open-source-release`），确保平台发现与包管理器正常解析。
 3. **项目初衷与核心痛点**：提炼「为什么做这个项目」以及「与同类方案的本质差异」，写入 README。
 4. **版本、协议与可见性**：确认目标版本号（如 `v1.0.0`）、简要中文更新说明、开源协议（默认 `MIT`）与仓库可见性（默认 `Public`，也可指定 `Private`）。
+5. **在线更新策略（默认标配）**：默认集成 `notify` 模式（24 小时缓存提醒更新 + 一键 `--apply` 更新）；如用户希望改为安全静默自动更新（`silent`）或关闭（`off`），在此步骤一并确认。
 
 ---
 
@@ -82,6 +84,13 @@ description: >-
    - 直接复用 `<SKILL_DIR>/templates/release.yml`（自包含内联 Changelog 提取脚本，**不依赖本机 `<SKILL_DIR>`**）；
    - 监听 `push.tags: ['v*']`，`permissions: contents: write`，自动识别 `-alpha`/`-beta`/`-rc` 为 prerelease；
    - 生成发布包与 `SHA256SUMS.txt`，通过 `softprops/action-gh-release@v2` 创建 Release。
+4. **在线更新检测与自更新机制（默认标配）**：
+   - 复制 `<SKILL_DIR>/templates/check-update.mjs` 至目标仓库 `scripts/check-update.mjs`，替换 `REPO_OWNER`、`REPO_NAME` 及 `DEFAULT_MODE`（默认 `notify`，可选 `silent` / `off`）；
+   - 核心保障：基于 GitHub Latest Release API + `24h` 临时目录（`os.tmpdir()`）节流缓存 + `4s` 超时 + 离线静默降级 + `DISABLE_UPDATE_CHECK=1` 开关；`silent` 模式仅在干净 Git 工作区执行 `git pull --ff-only`，存在未提交修改时自动降级为 `notify` 提醒，**绝不覆盖用户本地改动**；
+   - 按 Profile 集成：
+     - **Profile A（Antigravity 插件 / MCP）**：将 `<SKILL_DIR>/templates/update-hook.json` 合并到 `hooks.json` 的 `SessionStart` 钩子，实现会话启动自动检测；
+     - **Profile A/B（独立 Skill / CLI）**：在自检或入口脚本中非阻塞调用 `scripts/check-update.mjs`，并在 README 给出手动检查与 `--apply` 一键更新命令；
+     - **Profile C（其他语言 / 通用仓库）**：按需直接复用 `scripts/check-update.mjs` 或按同协议提供原生版本检测。
 
 ---
 
@@ -92,7 +101,7 @@ description: >-
    - 顶部语言切换栏：`**中文** | [English](README.en.md)`；
    - 标题、徽章（License / Latest Release / Platform）；
    - **💡 项目初衷**（痛点背景 + 方案差异）；
-   - 核心特性、效果截图/GIF 占位位、前置要求、安装方式（按 Profile 裁剪）、使用说明、目录结构、FAQ、开源协议。
+   - 核心特性、效果截图/GIF 占位位、前置要求、安装方式（按 Profile 裁剪）、使用说明（含「检查与更新」命令及 `DISABLE_UPDATE_CHECK=1` 关闭说明）、目录结构、FAQ、开源协议。
 2. **`README.en.md`（同步英文版）**：
    - 顶部语言切换栏：`[中文](README.md) | **English**`；
    - 与中文版结构完全对应的英文文档（含 `Why This Project`）。
@@ -117,6 +126,7 @@ description: >-
 
 2. **本地冒烟验证**：
    - 校验 `node "<SKILL_DIR>/scripts/extract-changelog.mjs" --tag vX.Y.Z` 可正常提取非空中文说明；
+   - 如已集成 `scripts/check-update.mjs`，执行 `node scripts/check-update.mjs --current v0.0.1 --force --json` 验证版本比较与离线容错正常；
    - 如有打包脚本（如 `scripts/pack-release.mjs`），本地试跑一次并检查 ZIP 目录清单与 `SHA256SUMS.txt`，验证后清理临时 `dist/` 产物。
 
 ---

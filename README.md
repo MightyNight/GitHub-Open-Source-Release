@@ -21,6 +21,7 @@
 - **0 Token 隐私与安全门禁**：`privacy-check.mjs` 直接读取 Git 暂存区真实 Blob（支持中文路径、单/双反斜杠个人路径、设备名、邮箱、主流 API Key/Token、敏感文件名及 `.sh`/`.bat` 换行符），支持 `--all --history` 审计 Git 历史。
 - **自包含云端发版模板**：`templates/release.yml` 内联 Changelog 提取与 `SHA256SUMS.txt` 生成逻辑，支持 `-alpha`/`-beta`/`-rc` 自动标记为 Pre-release，不依赖本地 Skill 目录。
 - **中英双语规范**：内置 `templates/README.zh.md` 与 `templates/README.en.md` 骨架，突出「项目初衷」与清晰的安装指引。
+- **在线更新检测与自更新（默认标配）**：内置 `templates/check-update.mjs` 与 `templates/update-hook.json`，支持 24 小时节流缓存、提醒更新（`notify`）、安全静默更新（`silent` / `--apply`，仅在干净 Git 工作区执行 `git pull --ff-only`）以及 `DISABLE_UPDATE_CHECK=1` 关闭开关。
 
 ## 📋 前置要求
 
@@ -84,7 +85,17 @@ node scripts/privacy-check.mjs --all --history
 node scripts/extract-changelog.mjs --tag v1.0.0
 
 # 本地打包 Release ZIP 与 SHA256SUMS.txt
-node scripts/pack-release.mjs --version v1.0.0
+node scripts/pack-release.mjs --version v1.1.0
+
+# 检查线上最新版本（默认 24 小时缓存提醒，加 --force 强制检查）
+node scripts/check-update.mjs --force
+
+# 一键安全更新（仅在干净 Git 工作区执行 git pull --ff-only）
+node scripts/check-update.mjs --apply
+
+# 如需静默自动检查或完全关闭更新提示
+# node scripts/check-update.mjs --mode silent
+# DISABLE_UPDATE_CHECK=1
 ```
 
 ## 📁 目录结构
@@ -97,9 +108,12 @@ GitHub-Open-Source-Release/
 │   ├── bootstrap-env.sh          # macOS / Linux 环境与权限自检脚本（LF）
 │   ├── privacy-check.mjs         # 暂存区 / 全量 / Git 历史隐私与换行扫描
 │   ├── extract-changelog.mjs     # CHANGELOG 版本正文提取工具
+│   ├── check-update.mjs          # 在线版本检测与安全自更新工具
 │   └── pack-release.mjs          # 离线 ZIP 打包与 SHA256SUMS 生成器
 ├── templates/
 │   ├── release.yml               # 自包含 GitHub Actions 发版工作流模板
+│   ├── check-update.mjs          # 可复用在线更新检测 / 静默更新模板
+│   ├── update-hook.json          # Antigravity 插件 SessionStart 更新钩子模板
 │   ├── CHANGELOG.md              # 版本日志模板
 │   ├── README.zh.md              # 中文 README 模板
 │   ├── README.en.md              # 英文 README 模板
