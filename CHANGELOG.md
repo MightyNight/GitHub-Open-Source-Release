@@ -2,6 +2,17 @@
 
 All notable changes to `GitHub-Open-Source-Release` will be documented in this file.
 
+## v2.0.0 (2026-12-21)
+
+### 新增与升级 (Added & Changed)
+- **全面升级为跨 Harness 通用版 AI Agent Skill**：支持 Antigravity、WorkBuddy、DSH、Claude Code、Cursor、Codex、OpenClaw、Windsurf 及所有遵循 `SKILL.md` 开放标准的 Agent Harness，同时保持 Antigravity 100% 向下兼容（零配置迁移）。
+- **智能自动识别安装（零人工介入）**：
+  - 升级 `install.ps1`、`install.sh`、`install.bat`，内置「环境变量 → 父进程链 → 本机目录」三级自动探测机制；通过任意 Harness 对话调用安装时自动落位对应 Skills 目录，并支持 `-Target`/`--target`（含 `all` 多端同步）与 `-TargetDir`/`--dir`（及 `SKILL_TARGET` / `SKILL_TARGET_DIR` 环境变量）。
+  - 在中英双语 README 中新增「AI Agent 对话自动安装」协议块与多 Harness 默认路径对照表，引导任意 Agent 一步完成零介入安装。
+- **规范解耦与受限环境降级**：
+  - 在 `SKILL.md` 顶部明确 `<SKILL_DIR>` 绝对路径解析规则、无 Shell/断网沙箱降级原则与非交互模式确认门禁；
+  - 将 Profile A 泛化为跨 Harness 通用的 AI Agent Skill/插件/MCP，动态对齐实际存在的清单文件，并将 `update-hook.json` 调整为按钩子协议按需集成。
+
 ## v1.1.0 (2026-12-07)
 
 ### 新增 (Added)
