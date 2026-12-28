@@ -2,6 +2,13 @@
 
 All notable changes to `GitHub-Open-Source-Release` will be documented in this file.
 
+## v2.1.0 (2026-12-28)
+
+### 新增与优化 (Added & Changed)
+- **增量发版强制核对 About 简介与 Topics**：修复此前 Incremental Re-release 快捷通道跳过阶段 6.3 导致线上描述与标签陈旧的问题；发版前自动对比 `gh repo view` 线上值与最新 `README.md` / `CHANGELOG.md`，并在发布确认门禁（阶段 6.1）中必填「About 变更预览」。
+- **支持清理过期标签**：阶段 6.3 新增 `--remove-topic` 清理已移除组件/旧技术栈对应的历史标签，并将推荐 Topics 数量调整为 8~15 个高相关词。
+- **消除 GitHub Actions Node.js 20 弃用警告**：升级本仓库 `.github/workflows/release.yml` 与通用模板 `templates/release.yml` 至最新主版本（`actions/checkout@v7`、`actions/setup-node@v7` / Node.js 24、`softprops/action-gh-release@v3`），并在 `SKILL.md` 增量发版与阶段 3 规范中明确最新主版本标准（含 `actions/setup-java@v6`）。
+
 ## v2.0.0 (2026-12-21)
 
 ### 新增与升级 (Added & Changed)

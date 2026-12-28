@@ -29,8 +29,10 @@ description: >-
 - **增量发版（Incremental Re-release）**：已有 GitHub 仓库发新版本（如 `v2.0.0`）➔ 走快捷通道：
   1. 确认新版本号、Changelog 要点与是否有 `alpha`/`beta`/`rc` 预发布标识；
   2. 同步 `package.json` / `plugin.json` 等版本号（若存在），并更新 `CHANGELOG.md`；
-  3. 执行 **阶段 5**（隐私扫描 + 本地冒烟验证）；
-  4. 输出发布摘要清单确认后，推送代码与 Tag 并执行 **阶段 6.4** 验收。
+  3. **核对仓库 About 与 Topics 是否过期**：运行 `gh repo view --json description,homepageUrl,repositoryTopics` 读取线上当前值，与本次 `README.md` / `CHANGELOG.md` 对比；若存在新增核心能力、替换/移除关键组件或生态词变更，须拟定新版 `--description` 及 `--add-topic` / `--remove-topic`（若无实质变化则在门禁中注明“保持不变”）；
+  4. **核对 CI 动作主版本**：检查 `.github/workflows/release.yml` 是否存在 Node.js 20 等旧版 Action 弃用提醒，必要时同步升级（`actions/checkout@v7`、`actions/setup-node@v7` / Node.js 24、`actions/setup-java@v6`、`softprops/action-gh-release@v3`）；
+  5. 执行 **阶段 5**（隐私扫描 + 本地冒烟验证）；
+  6. 输出发布摘要清单（含 About 变更预览）确认后，推送代码与 Tag，**如有变更则同步执行阶段 6.3**，最后执行 **阶段 6.4** 验收（并用 `gh repo view` 复核生效）。
 
 ### 2. 项目类型分级（Project Profiles）
 - **Profile A（AI Agent Skill / 插件 / MCP，跨 Harness 通用）**：按目标仓库实际存在的清单文件动态对齐名称与版本（如 `SKILL.md`、`plugin.json`、`package.json`、`mcp_config.json` / `mcp.json`、`hooks.json`）；提供跨 Harness 自动识别安装脚本（`install.ps1` / `install.sh` / `install.bat`）与打包脚本。
@@ -90,7 +92,7 @@ description: >-
 3. **云端自动发版（`.github/workflows/release.yml`）**：
    - 直接复用 `<SKILL_DIR>/templates/release.yml`（自包含内联 Changelog 提取脚本，**不依赖本机 `<SKILL_DIR>`**）；
    - 监听 `push.tags: ['v*']`，`permissions: contents: write`，自动识别 `-alpha`/`-beta`/`-rc` 为 prerelease；
-   - 生成发布包与 `SHA256SUMS.txt`，通过 `softprops/action-gh-release@v2` 创建 Release。
+   - 生成发布包与 `SHA256SUMS.txt`，使用最新主版本 Actions（`actions/checkout@v7`、`actions/setup-node@v7` / `node-version: '24'`、`softprops/action-gh-release@v3`；含 Java/Android 构建时使用 `actions/setup-java@v6`）创建 Release，消除 Node.js 20 弃用警告。
 4. **在线更新检测与自更新机制（默认标配）**：
    - 复制 `<SKILL_DIR>/templates/check-update.mjs` 至目标仓库 `scripts/check-update.mjs`，替换 `REPO_OWNER`、`REPO_NAME` 及 `DEFAULT_MODE`（默认 `notify`，可选 `silent` / `off`）；
    - 核心保障：基于 GitHub Latest Release API + `24h` 临时目录（`os.tmpdir()`）节流缓存 + `4s` 超时 + 离线静默降级 + `DISABLE_UPDATE_CHECK=1` 开关；`silent` 模式仅在干净 Git 工作区执行 `git pull --ff-only`，存在未提交修改时自动降级为 `notify` 提醒，**绝不覆盖用户本地改动**；
@@ -141,7 +143,7 @@ description: >-
 ## 阶段 6：确认门禁、建仓推送、About 补全与 Release 验收
 
 1. **公开推送前确认门禁（Gate）**：
-   向用户展示简明发布摘要：**仓库名、可见性（Public/Private）、目标 Tag、文件数、隐私扫描结果、Release Notes 预览**，确认无误后再执行远程操作。
+   向用户展示简明发布摘要：**仓库名、可见性（Public/Private）、目标 Tag、文件数、隐私扫描结果、About 简介/Topics 变更（保持不变 / 拟更新对比）、Release Notes 预览**，确认无误后再执行远程操作。
 2. **建仓与推送**：
    - 远程仓库不存在时：`gh repo create <owner>/<repo> --public`（或 `--private`）并推送 `main`。
    - 已有远程仓库时：安全合并后推送 `main`。
@@ -152,7 +154,7 @@ description: >-
      - **三类核心关键词自然嵌入**：① **生态/平台词**（按项目实际归属填写，如 `AI Agent`、`Agent Skills`、`GitHub`、`Antigravity`、`Claude Code`、`WorkBuddy` 等）；② **核心能力与痛点词 + 中英互补词**（如 `开源发布`、`隐私脱敏/密钥扫描`、`GitHub Actions`、`双语 README`、`SHA256`、`0 Token`）；③ **产物形态词**（如 `Skill`、`MCP`、`CLI`）；
      - **去虚词**：避免“强大/神器/极致”等空泛修饰，全部使用可被检索的具体功能词。
    - `--homepage`（优先项目官网/文档 URL，无官网时设为 `https://github.com/<owner>/<repo>/releases/latest`）
-   - **6~10 个 `--add-topic`**：补充描述中未展开的英文同义词与生态标签（如 `secret-scanning`、`github-actions`、`release-automation`、`agent-skills`），与中文简介形成中英双语检索矩阵。
+   - **8~15 个 `--add-topic`（增量发版同步 `--remove-topic`）**：补充描述中未展开的英文同义词与生态标签（如 `secret-scanning`、`github-actions`、`release-automation`、`agent-skills`），与中文简介形成中英双语检索矩阵；若增量发版移除了某核心组件或旧技术栈，须同步执行 `--remove-topic <old-topic>` 清理过期标签。
 4. **打标签并验收 Release**：
    - `git tag -a vX.Y.Z -m "vX.Y.Z"` & `git push origin vX.Y.Z` 触发云端 Release。
    - 如需本地补录/更新已有 Release 正文，可用 `node "<SKILL_DIR>/scripts/extract-changelog.mjs" --tag vX.Y.Z --out release-notes.md` 后执行 `gh release edit`。
