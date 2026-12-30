@@ -5,18 +5,24 @@ on:
     tags:
       - 'v*'
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # Enable below when using actions/attest-build-provenance (public repos or paid plans only):
+      # id-token: write
+      # attestations: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
@@ -24,7 +30,17 @@ jobs:
       - name: Build and package release artifacts
         run: |
           if [ -f package.json ]; then
-            npm ci
+            if [ -f pnpm-lock.yaml ]; then
+              corepack enable
+              pnpm install --frozen-lockfile
+            elif [ -f yarn.lock ]; then
+              corepack enable
+              yarn install --frozen-lockfile
+            elif [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
             npm run build --if-present
           fi
           if [ -f scripts/pack-release.mjs ]; then
@@ -34,9 +50,18 @@ jobs:
       - name: Generate SHA256SUMS.txt if missing
         run: |
           if [ -d dist ] && [ ! -f dist/SHA256SUMS.txt ]; then
-            (cd dist && sha256sum *.zip *.tar.gz 2>/dev/null > SHA256SUMS.txt || true)
+            (cd dist && ls *.zip *.tar.gz 2>/dev/null | sort | xargs -r sha256sum > SHA256SUMS.txt || true)
             [ -s dist/SHA256SUMS.txt ] || rm -f dist/SHA256SUMS.txt
           fi
+
+      # Optional (public repos or paid plans only): SLSA build provenance attestation
+      # - name: Attest build provenance
+      #   if: hashFiles('dist/*.zip', 'dist/*.tar.gz') != ''
+      #   uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      #   with:
+      #     subject-path: |
+      #       dist/*.zip
+      #       dist/*.tar.gz
 
       - name: Extract release notes from CHANGELOG.md
         id: changelog
@@ -44,32 +69,35 @@ jobs:
           node -e '
             const fs = require("fs");
             const tag = process.env.GITHUB_REF_NAME || "";
+            const isPre = /-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)$/.test(tag);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `prerelease=${isPre}\n`);
             const norm = tag.replace(/^v/i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            if (!fs.existsSync("CHANGELOG.md")) {
-              fs.writeFileSync("release-notes.md", `Release ${tag}\n`);
-              process.exit(0);
+            let body = "";
+            if (fs.existsSync("CHANGELOG.md")) {
+              const lines = fs.readFileSync("CHANGELOG.md", "utf8").split(/\r?\n/);
+              const re = new RegExp(`^##\\s+\\[?v?${norm}\\]?(?:\\s|\\(|$)`, "i");
+              let start = -1, end = lines.length;
+              for (let i = 0; i < lines.length; i++) {
+                if (start === -1 && re.test(lines[i])) start = i + 1;
+                else if (start !== -1 && /^##\s+/.test(lines[i])) { end = i; break; }
+              }
+              body = start !== -1 ? lines.slice(start, end).join("\n").trim() : "";
             }
-            const lines = fs.readFileSync("CHANGELOG.md", "utf8").split(/\r?\n/);
-            const re = new RegExp(`^##\\s+\\[?v?${norm}\\]?(?:\\s|\\(|$)`, "i");
-            let start = -1, end = lines.length;
-            for (let i = 0; i < lines.length; i++) {
-              if (start === -1 && re.test(lines[i])) start = i + 1;
-              else if (start !== -1 && /^##\s+/.test(lines[i])) { end = i; break; }
+            if (body) {
+              fs.writeFileSync("release-notes.md", body + "\n");
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, "has_notes=true\n");
+            } else {
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, "has_notes=false\n");
             }
-            const body = start !== -1 ? lines.slice(start, end).join("\n").trim() : "";
-            fs.writeFileSync("release-notes.md", (body || `Release ${tag}`) + "\n");
           '
-          if echo "${GITHUB_REF_NAME}" | grep -qiE -- '-(alpha|beta|rc)'; then
-            echo "prerelease=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "prerelease=false" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          body_path: release-notes.md
+          body_path: ${{ steps.changelog.outputs.has_notes == 'true' && 'release-notes.md' || '' }}
+          generate_release_notes: ${{ steps.changelog.outputs.has_notes != 'true' }}
           prerelease: ${{ steps.changelog.outputs.prerelease }}
+          make_latest: ${{ steps.changelog.outputs.prerelease == 'true' && 'false' || 'true' }}
           files: |
             dist/*.zip
             dist/*.tar.gz

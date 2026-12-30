@@ -28,6 +28,10 @@ install_pkg() {
 
   if command -v brew >/dev/null 2>&1; then
     brew install "$brew_pkg" && return 0
+  elif command -v dnf >/dev/null 2>&1 && [ -n "$apt_pkg" ]; then
+    sudo dnf install -y "$apt_pkg" && return 0
+  elif command -v pacman >/dev/null 2>&1 && [ -n "$apt_pkg" ]; then
+    sudo pacman -S --noconfirm "$apt_pkg" && return 0
   elif command -v apt-get >/dev/null 2>&1 && [ -n "$apt_pkg" ]; then
     sudo apt-get update -y && sudo apt-get install -y "$apt_pkg" && return 0
   fi
@@ -53,13 +57,13 @@ if command -v node >/dev/null 2>&1; then
     echo "[2/5] Node.js: OK ($(node -v))"
   else
     echo "[2/5] Node.js 版本过低 ($(node -v) < v18)"
-    if ! install_pkg "Node.js >= 18" "node" "" "https://nodejs.org/"; then
+    if ! install_pkg "Node.js >= 18" "node" "" "https://nodejs.org/（Linux 推荐使用 NodeSource 或 nvm 安装 LTS）"; then
       HAS_ERRORS=1
     fi
   fi
 else
   echo "[2/5] Node.js: 未安装（内置脚本需要 Node >= 18）"
-  if ! install_pkg "Node.js >= 18" "node" "nodejs" "https://nodejs.org/"; then
+  if ! install_pkg "Node.js >= 18" "node" "nodejs" "https://nodejs.org/（Linux 推荐使用 NodeSource 或 nvm 安装 LTS）"; then
     HAS_ERRORS=1
   fi
 fi
@@ -69,7 +73,7 @@ if command -v gh >/dev/null 2>&1; then
   echo "[3/5] GitHub CLI: OK ($(gh --version | head -n 1))"
 else
   echo "[3/5] GitHub CLI (gh): 未安装"
-  if ! install_pkg "GitHub CLI" "gh" "" "https://cli.github.com/"; then
+  if ! install_pkg "GitHub CLI" "gh" "" "https://cli.github.com/（Debian/Ubuntu 需先添加官方 APT 源）"; then
     HAS_ERRORS=1
   fi
 fi
@@ -107,6 +111,11 @@ if command -v git >/dev/null 2>&1; then
   else
     echo "  ✗ 未配置 Git user.name / user.email"
     HAS_ERRORS=1
+  fi
+  if [ "$(git rev-parse --is-inside-work-tree 2>/dev/null || true)" = "true" ]; then
+    if ! git symbolic-ref -q HEAD >/dev/null 2>&1; then
+      echo "  ⚠ 警告: 当前 Git 仓库处于 Detached HEAD 游离状态，推送 main 前请先切换分支。"
+    fi
   fi
 else
   echo "  ✗ 无法核验 Git 提交身份（git 未安装）"

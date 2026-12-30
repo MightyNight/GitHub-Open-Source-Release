@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Syntax check scripts and templates
+        run: |
+          for f in scripts/*.mjs templates/*.mjs; do
+            node --check "$f"
+          done
+
+      - name: Verify encoding and line endings
+        run: |
+          node -e '
+            const fs = require("fs");
+            const checkBom = (f) => {
+              const b = fs.readFileSync(f);
+              if (b[0] !== 0xef || b[1] !== 0xbb || b[2] !== 0xbf) {
+                throw new Error(`${f} missing UTF-8 BOM`);
+              }
+            };
+            const checkLf = (f) => {
+              if (fs.readFileSync(f, "utf8").includes("\r\n")) {
+                throw new Error(`${f} contains CRLF (must be LF)`);
+              }
+            };
+            checkBom("install.ps1");
+            checkBom("scripts/bootstrap-env.ps1");
+            checkLf("install.sh");
+            checkLf("scripts/bootstrap-env.sh");
+            console.log("Encoding checks passed.");
+          '
+
+      - name: Run privacy and link checks
+        run: node scripts/privacy-check.mjs --all --check-links
+
+      - name: Smoke-test helper scripts
+        env:
+          DISABLE_UPDATE_CHECK: '1'
+        run: |
+          node scripts/extract-changelog.mjs --file CHANGELOG.md > /dev/null
+          node scripts/next-version.mjs --dry-run --json > /dev/null
+          node scripts/check-update.mjs --current v0.0.1 --json > /dev/null
+          node scripts/pack-release.mjs --version v0.0.0-ci
+          test -f dist/SHA256SUMS.txt
+          ls dist/*.zip > /dev/null
+          rm -rf dist

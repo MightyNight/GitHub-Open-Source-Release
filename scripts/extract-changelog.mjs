@@ -10,6 +10,8 @@ function getArg(flag, fallback) {
 const file = getArg('--file', 'CHANGELOG.md');
 const tag = getArg('--tag', '');
 const outFile = getArg('--out', '');
+const repo = getArg('--repo', '');
+const prevTag = getArg('--prev-tag', '');
 const allowEmpty = hasFlag('--allow-empty');
 
 if (!fs.existsSync(file)) {
@@ -45,10 +47,14 @@ if (startIdx === -1) {
   process.exit(1);
 }
 
-const body = lines.slice(startIdx, endIdx).join('\n').trim();
+let body = lines.slice(startIdx, endIdx).join('\n').trim();
 if (!body && !allowEmpty) {
   console.error(`Matched section for "${tag || 'latest'}" in ${file} is empty.`);
   process.exit(1);
+}
+
+if (repo && prevTag && tag && !/Full Changelog/i.test(body)) {
+  body = `${body}\n\n**Full Changelog**: https://github.com/${repo}/compare/${prevTag}...${tag}`;
 }
 
 if (outFile) {

@@ -86,7 +86,19 @@ if ($nodeCmd) {
     } else {
         Write-Host "[2/5] Node.js 版本过低 ($nodeVer < v18)" -ForegroundColor Yellow
         $installed = Install-Tool "Node.js LTS" "nodejs-lts" "OpenJS.NodeJS.LTS" "https://nodejs.org/"
-        if (-not $installed) { $script:HasErrors = $true }
+        $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+        if ($installed -and $nodeCmd) {
+            $newVer = (& node -v).Trim()
+            $newMajor = [int]($newVer.TrimStart('v').Split('.')[0])
+            if ($newMajor -ge 18) {
+                Write-Host "  ✓ Node.js 升级成功: $newVer" -ForegroundColor Green
+            } else {
+                Write-Host "  ✗ 升级后 Node.js 版本仍低于 v18 ($newVer)" -ForegroundColor Red
+                $script:HasErrors = $true
+            }
+        } else {
+            $script:HasErrors = $true
+        }
     }
 } else {
     Write-Host "[2/5] Node.js: 未安装（内置脚本需要 Node >= 18）" -ForegroundColor Yellow
@@ -150,6 +162,13 @@ if ($gitCmd) {
     } else {
         Write-Host "  ✗ 未配置 Git user.name / user.email，请先执行 git config --global 设置。" -ForegroundColor Red
         $script:HasErrors = $true
+    }
+    $isGitRepo = (& git rev-parse --is-inside-work-tree 2>$null)
+    if ($isGitRepo -eq "true") {
+        & git symbolic-ref -q HEAD >$null 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  ⚠ 警告: 当前 Git 仓库处于 Detached HEAD 游离状态，推送 main 前请先切换分支。" -ForegroundColor Yellow
+        }
     }
 } else {
     Write-Host "  ✗ 无法核验 Git 提交身份（git 未安装）" -ForegroundColor Red

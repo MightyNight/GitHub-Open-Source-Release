@@ -2,6 +2,18 @@
 
 All notable changes to `GitHub-Open-Source-Release` will be documented in this file.
 
+## v2.2.0 (2026-12-30)
+
+### 安全与加固 (Security & Hardening)
+- **GitHub Actions 供应链加固（`T3` + `R01`）**：`.github/workflows/release.yml` 与 `templates/release.yml` 全部 Action 锁定 40 位 Commit SHA（Node 24）、顶层 `permissions: {}`（最小权限下沉 job 级）、`persist-credentials: false`、完整 SemVer 预发布正则与 `make_latest` 防抢占；本仓库同步启用 `actions/attest-build-provenance`（SLSA 构建溯源）。
+- **隐私扫描安全升级（`R02` + `R03` + `R09`）**：`privacy-check.mjs` 默认脱敏输出命中密钥（`--no-redact` 可选）、重写 `--history` 修复规则漏检与遇二进制整段跳过并精确输出 commit SHA 与文件路径、新增含中文 `.ps1` UTF-8 BOM 校验、新增 `gosr:allow` 行内忽略（`--strict-ignore` 审计）、内置锁文件/占位符/示例 Key 白名单、结合 Git 索引跳过 symlink，并扩充现代云/AI 密钥规则、关键词预过滤与条件式 Shannon 熵检测。
+- **安装脚本安全加固（`R04`）**：`install.ps1` / `install.sh` 支持 `-Version`/`--version`（及 `SKILL_VERSION`）、强制 HTTPS + TLS 1.2、非 Git 安装优先拉取 Release 并校验 `SHA256SUMS.txt`、先解压校验再备份旧目录（修复 `install.sh` 先删旧目录风险）；`install.bat` 覆盖前备份并支持 `/nopause` 与 `CI` 跳过 `pause`。
+
+### 新增与优化 (Added & Changed)
+- **在线更新检测升级（`R05` + `R08`）**：`check-update.mjs`（含模板）缓存迁至用户私有目录（`owner__repo.json`）、增加 `CI`/`NO_UPDATE_NOTIFIER` 门控（保留 Hook/Agent 非 TTY 入口提示）、提示改输出 `stderr`、支持 `GITHUB_TOKEN`/`GH_TOKEN`、`ETag` (`304`) 省配额、并发目录锁、更新前 `prevHead` 回滚记录、动态可执行路径与标准 SemVer 2.0 比较。
+- **发版与版本推导工具链（`R06` + `R10`）**：新增零依赖 `scripts/next-version.mjs`（Conventional Commits 版本推导 + 草稿生成）；`templates/release.yml` 按锁文件分流 `pnpm`/`yarn`/`npm` 并支持 `generate_release_notes` 兜底；`scripts/pack-release.mjs` 参数化通用化；`scripts/extract-changelog.mjs` 支持附加 `Full Changelog` Compare 链接。
+- **社区质量、CI 与触发优化（`R07` + `R11` + `R12` + `R13` + `R14` + `R20`）**：新增 `templates/dependabot.yml` 与本仓库 `.github/dependabot.yml` / `.github/workflows/ci.yml`；`SECURITY.md` 升级为公开仓默认生成；`SKILL.md` 补充中文触发词、Negative Scope 与 `GH_PROMPT_DISABLED=1`；修复 `bootstrap-env.sh` `apt` 空包名与 `bootstrap-env.ps1` Node 升级后复验，并增加 Detached HEAD 告警；双语 README 模板增首屏导航、Workflow 徽章与暗色 `<picture>` 示例；`privacy-check.mjs` 支持 `--check-links` 相对链接校验；澄清 `v1.0.0` 关于隐私邮箱提示的历史表述。
+
 ## v2.1.0 (2026-12-28)
 
 ### 新增与优化 (Added & Changed)
@@ -40,7 +52,7 @@ All notable changes to `GitHub-Open-Source-Release` will be documented in this f
 ### 新增 (Added)
 - **7 阶段标准发布规范**：支持「首次发布」与「增量发版（vNext）」双模式，以及 Antigravity 插件/Skill、Node.js/CLI、通用仓库三类项目分级。
 - **0 Token 本地工具链**：
-  - `scripts/bootstrap-env.ps1` / `bootstrap-env.sh`：非侵入式检测 `git`、`node >= 18`、`gh`、Token 权限（`repo` + `workflow`）与 Git 身份，并提示使用 GitHub 隐私邮箱。
+  - `scripts/bootstrap-env.ps1` / `bootstrap-env.sh`：非侵入式检测 `git`、`node >= 18`、`gh`、Token 权限（`repo` + `workflow`）与 Git 身份（注：`v1.0.1` 起已调整为默认直接沿用本地 Git 身份，不再提示隐私邮箱）。
   - `scripts/privacy-check.mjs`：基于暂存区真实 Blob 扫描（支持中文路径、单/双反斜杠个人路径、设备名、邮箱、各类 API Key/Token、敏感文件名、`.sh`/`.bat` 换行符），支持 `--all --history` 审计历史提交。
   - `scripts/extract-changelog.mjs` & `scripts/pack-release.mjs`：自动提取版本说明、生成离线 ZIP 与 `SHA256SUMS.txt`。
 - **可复用模板库（`templates/`）**：内置自包含 `.github/workflows/release.yml`、`CHANGELOG.md`、`.gitattributes`、`SECURITY.md` 与中英双语 README 模板。

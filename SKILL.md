@@ -4,11 +4,14 @@ description: >-
   Cross-harness AI Agent skill (Antigravity, WorkBuddy, DSH, Claude Code, Cursor,
   Codex, OpenClaw, and any Agent Skills compatible tool) for publishing,
   open-sourcing, releasing, or re-releasing (vNext tag) projects, scripts, CLI
-  tools, or AI Agent skills/plugins/MCPs to GitHub. Covers pre-release privacy
-  and git-history audits, 0-token environment checks, built-in GitHub online
-  update checking (notify / safe silent auto-update), bilingual README
-  generation, SHA256-verified automated GitHub Releases, and repository About
-  SEO metadata setup.
+  tools, or AI Agent skills/plugins/MCPs to GitHub. Trigger on: "发布到 GitHub",
+  "开源发布", "发版", "更新发布", "增量发版", "上传 GitHub", "publish to GitHub",
+  "open-source release", "cut a release". Covers pre-release privacy and git-history
+  audits, 0-token environment checks, Conventional Commits version bumping, built-in
+  GitHub online update checking (notify / safe silent auto-update), bilingual README
+  generation, SHA256-verified automated GitHub Releases, and repository About SEO
+  metadata setup. Do NOT trigger for routine local commits, branch merges, or normal
+  PR creation/reviews.
 ---
 
 # GitHub 开源项目标准发布与自动化发版规范（跨 Harness 通用版）
@@ -64,7 +67,7 @@ description: >-
 1. `git`、`node (>= 18)`（供内置 `.mjs` 工具使用）、`gh` 是否就绪；如用户明确同意自动补装，可追加 `-Install`（Windows）或 `--install`（macOS/Linux）。
 2. `gh auth status` 是否已登录，且 Token 是否包含 `repo` 与 **`workflow`** 权限（缺少 `workflow` 无法推送 `.github/workflows/*.yml`，需执行 `gh auth refresh -s repo,workflow`）。
 3. `git config user.name / user.email` 是否配置（**默认直接沿用本地已配置的 Git 提交身份，无需因非 noreply 邮箱额外询问用户**）。
-4. 所有非交互 Git 推送命令统一设置 `GIT_TERMINAL_PROMPT=0` 与 `GCM_INTERACTIVE=never`，**严禁在无交互终端挂起等待弹窗**。
+4. **所有非交互 Git/GH 推送命令**统一设置 `GIT_TERMINAL_PROMPT=0`、`GCM_INTERACTIVE=never` 与 `GH_PROMPT_DISABLED=1`，**严禁在无交互终端挂起等待弹窗**；如处于 Git 仓库且检测到 Detached HEAD，脚本会给出告警提醒。
 
 ---
 
@@ -74,7 +77,9 @@ description: >-
 2. **`.gitignore`**：屏蔽 `node_modules/`、`.data/`、`dist/`、`*.log`、`temp_*`、`*.bak`、`.env`、`.env.*`（保留 `.env.example`）、`.DS_Store`、`Thumbs.db`。
 3. **`.gitattributes`**：直接复用 `<SKILL_DIR>/templates/.gitattributes`，从 Git 层固化跨平台换行规则（`.sh`/`.mjs`/`.yml`/`.md` 强制 LF，`.bat`/`.cmd` 强制 CRLF）。
 4. **元数据对齐**（Profile A/B）：按目标仓库实际存在的元数据文件，确保 `plugin.json`、`package.json`、`mcp_config.json`/`mcp.json`、`hooks.json`、`SKILL.md` 中的名称、版本号、`repository`、`homepage`、`license` 一致。
-5. **社区安全与协作文件**（按需）：可复用 `<SKILL_DIR>/templates/SECURITY.md` 补充漏洞反馈指引。
+5. **社区安全与依赖更新文件**：
+   - **`SECURITY.md`**：**所有公开仓库默认生成**（复用 `<SKILL_DIR>/templates/SECURITY.md`），补齐 GitHub Community Standards 与 OpenSSF Scorecard `Security-Policy`。
+   - **`.github/dependabot.yml`**：复用 `<SKILL_DIR>/templates/dependabot.yml`（默认仅监控 `github-actions` 每周检查 + 7 天 `cooldown`），配合 Action SHA 锁定保持依赖最新且避免业务依赖 PR 轰炸。
 
 ---
 
@@ -88,14 +93,14 @@ description: >-
      - `.bat` / `.cmd` **必须为 CRLF (`\r\n`)**，使用 `chcp 65001 >nul` 与 `goto` 错误分支（禁止在 `if (...)` 块内书写未转义括号）；
      - 含中文字符的 `.ps1` **必须保存为 UTF-8 with BOM (`EF BB BF`)**，兼容 Windows PowerShell 5.1。
 2. **版本日志（`CHANGELOG.md`）**：
-   - 复用 `<SKILL_DIR>/templates/CHANGELOG.md` 结构，按 `## vX.Y.Z` 章节记录简要中文更新要点。
+   - 复用 `<SKILL_DIR>/templates/CHANGELOG.md` 结构，按 `## vX.Y.Z` 章节记录简要中文更新要点；增量发版可先跑 `node "<SKILL_DIR>/scripts/next-version.mjs" --dry-run` 基于 Conventional Commits 自动推导版本号并生成草稿。
 3. **云端自动发版（`.github/workflows/release.yml`）**：
    - 直接复用 `<SKILL_DIR>/templates/release.yml`（自包含内联 Changelog 提取脚本，**不依赖本机 `<SKILL_DIR>`**）；
-   - 监听 `push.tags: ['v*']`，`permissions: contents: write`，自动识别 `-alpha`/`-beta`/`-rc` 为 prerelease；
-   - 生成发布包与 `SHA256SUMS.txt`，使用最新主版本 Actions（`actions/checkout@v7`、`actions/setup-node@v7` / `node-version: '24'`、`softprops/action-gh-release@v3`；含 Java/Android 构建时使用 `actions/setup-java@v6`）创建 Release，消除 Node.js 20 弃用警告。
+   - 顶层 `permissions: {}`，在 `jobs.release` 中声明最小权限 `contents: write`；全部 Action 锁定 40 位 Commit SHA（Node 24 兼容：`checkout@v7` + `persist-credentials: false`、`setup-node@v7`、`softprops/action-gh-release@v3`）；
+   - 自动识别 `pnpm`/`yarn`/`npm` 锁文件、完整 SemVer prerelease 正则与 `make_latest` 防污染、无 Changelog 匹配时自动回退 `generate_release_notes: true`；公开仓可按模板注释启用 `actions/attest-build-provenance`。
 4. **在线更新检测与自更新机制（默认标配）**：
    - 复制 `<SKILL_DIR>/templates/check-update.mjs` 至目标仓库 `scripts/check-update.mjs`，替换 `REPO_OWNER`、`REPO_NAME` 及 `DEFAULT_MODE`（默认 `notify`，可选 `silent` / `off`）；
-   - 核心保障：基于 GitHub Latest Release API + `24h` 临时目录（`os.tmpdir()`）节流缓存 + `4s` 超时 + 离线静默降级 + `DISABLE_UPDATE_CHECK=1` 开关；`silent` 模式仅在干净 Git 工作区执行 `git pull --ff-only`，存在未提交修改时自动降级为 `notify` 提醒，**绝不覆盖用户本地改动**；
+   - 核心保障：基于 GitHub Latest Release API + `24h` 用户私有缓存（`%LOCALAPPDATA%` / `~/.cache` 按 `owner__repo.json` 隔离）+ `ETag` (`304`) 省配额 + `GITHUB_TOKEN`/`GH_TOKEN` 读取 + `CI`/`NO_UPDATE_NOTIFIER` 门控（保留 Hook/Agent 非 TTY 入口提示）+ `stderr` 输出 + 并发目录锁与 `prevHead` 回滚记录 + `DISABLE_UPDATE_CHECK=1` 开关；`silent` 模式仅在干净 Git 工作区执行 `git pull --ff-only`，存在未提交修改时自动降级为 `notify` 提醒，**绝不覆盖用户本地改动**；
    - 按 Profile 集成：
      - **Profile A（通用 Skill / CLI / 插件）**：在自检或入口脚本中非阻塞调用 `scripts/check-update.mjs`，并在 README 给出手动检查与 `--apply` 一键更新命令；**仅当目标仓库包含 `hooks.json` 或面向支持 `SessionStart` + `${PLUGIN_ROOT}` 钩子协议的插件（如 Antigravity 插件）时**，才合并 `<SKILL_DIR>/templates/update-hook.json`；
      - **Profile B（Node.js / CLI）**：在入口/自检命令中非阻塞调用 `scripts/check-update.mjs`；
@@ -110,7 +115,7 @@ description: >-
    - 顶部语言切换栏：`**中文** | [English](README.en.md)`；
    - 标题、徽章（License / Latest Release / Platform）；
    - **💡 项目初衷**（痛点背景 + 方案差异）；
-   - 核心特性、效果截图/GIF 占位位、前置要求、安装方式（按 Profile 裁剪；Profile A 建议包含 AI Agent 对话自动安装说明）、使用说明（含「检查与更新」命令及 `DISABLE_UPDATE_CHECK=1` 关闭说明）、目录结构、FAQ、开源协议。
+   - 核心特性、效果截图（有图使用 `<picture>` 暗色/亮色自适应，**无图时直接省略该段落，严禁残留空占位符**）、前置要求、安装方式（按 Profile 裁剪；Profile A 建议包含 AI Agent 对话自动安装说明）、使用说明（含「检查与更新」命令及 `DISABLE_UPDATE_CHECK=1` 关闭说明）、目录结构、FAQ、开源协议。
 2. **`README.en.md`（同步英文版）**：
    - 顶部语言切换栏：`[中文](README.md) | **English**`；
    - 与中文版结构完全对应的英文文档（含 `Why This Project`）。
@@ -123,12 +128,13 @@ description: >-
 
 1. **隐私、密钥与换行符扫描**：
    ```bash
-   # 扫描真实暂存区（git show :file），含中文路径、单反斜杠个人路径、API Key、敏感文件名、.sh/.bat 换行校验
-   node "<SKILL_DIR>/scripts/privacy-check.mjs" --strict-empty
+   # 扫描真实暂存区（git show :file），默认密钥脱敏输出，含中文路径、单反斜杠个人路径、现代 API Key/高熵、敏感文件名、.sh/.bat EOL、.ps1 BOM 与相对链接校验
+   node "<SKILL_DIR>/scripts/privacy-check.mjs" --strict-empty --check-links
    ```
+   - 合法示例或占位符误报可在行尾或上一行添加 `gosr:allow`（兼容 `gitleaks:allow` / `pragma: allowlist secret`）豁免；需要复查被忽略项时加 `--strict-ignore`。
    - 若目标仓库**原本已有本地 Git 历史**，必须额外审计历史提交与全量跟踪文件：
      ```bash
-     node "<SKILL_DIR>/scripts/privacy-check.mjs" --all --history
+     node "<SKILL_DIR>/scripts/privacy-check.mjs" --all --history --check-links
      ```
    - 若发现历史泄漏，**严禁直接推送**，需先引导用户清理历史或重新初始化干净仓库。
    - 确认 **0 泄漏（exit 0）** 后才允许提交推送。

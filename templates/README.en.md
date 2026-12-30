@@ -4,9 +4,18 @@
 
 [![License](https://img.shields.io/github/license/<OWNER>/<REPO>)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/<OWNER>/<REPO>)](https://github.com/<OWNER>/<REPO>/releases/latest)
+[![Release CI](https://github.com/<OWNER>/<REPO>/actions/workflows/release.yml/badge.svg)](https://github.com/<OWNER>/<REPO>/actions/workflows/release.yml)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#)
 
 > One-line summary of what this project does and why it matters.
+
+<p align="center">
+  <a href="#-key-features">Key Features</a> ·
+  <a href="#-installation">Installation</a> ·
+  <a href="#-usage">Usage</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/<OWNER>/<REPO>/issues">Issues</a>
+</p>
 
 ## 💡 Why This Project
 
@@ -19,8 +28,11 @@
 - Feature 2
 - Feature 3
 
-<!-- Optional: add a screenshot or demo GIF here
-![Demo](assets/demo.png)
+<!-- Optional: uncomment when screenshots exist; delete this block if you have no images
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.png">
+  <img alt="Demo" src="assets/demo-light.png">
+</picture>
 -->
 
 ## 📋 Prerequisites

@@ -4,9 +4,18 @@
 
 [![License](https://img.shields.io/github/license/<OWNER>/<REPO>)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/<OWNER>/<REPO>)](https://github.com/<OWNER>/<REPO>/releases/latest)
+[![Release CI](https://github.com/<OWNER>/<REPO>/actions/workflows/release.yml/badge.svg)](https://github.com/<OWNER>/<REPO>/actions/workflows/release.yml)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#)
 
 > 一句话概括项目定位与核心价值。
+
+<p align="center">
+  <a href="#-核心特性">核心特性</a> ·
+  <a href="#-安装方式">快速安装</a> ·
+  <a href="#-使用说明">使用说明</a> ·
+  <a href="CHANGELOG.md">更新日志</a> ·
+  <a href="https://github.com/<OWNER>/<REPO>/issues">问题反馈</a>
+</p>
 
 ## 💡 项目初衷
 
@@ -19,8 +28,11 @@
 - 特性 2
 - 特性 3
 
-<!-- 可选：在此处放置效果截图或 GIF 演示
-![Demo](assets/demo.png)
+<!-- 可选：有截图时取消注释并替换路径；无图时请直接删除此块，避免残留占位符
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.png">
+  <img alt="Demo" src="assets/demo-light.png">
+</picture>
 -->
 
 ## 📋 前置要求

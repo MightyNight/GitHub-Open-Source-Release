@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 
 const args = process.argv.slice(2);
-function getArg(flag, fallback) {
+function getArg(flag, fallback = '') {
   const idx = args.indexOf(flag);
   return idx !== -1 && args[idx + 1] ? args[idx + 1] : fallback;
 }
@@ -19,15 +19,15 @@ function detectVersionFromChangelog() {
 
 const rawVersion = getArg('--version', process.env.RELEASE_VERSION || detectVersionFromChangelog());
 const version = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`;
-const pkgName = 'GitHub-Open-Source-Release';
-const distDir = path.resolve('dist');
+const pkgName = getArg('--name', 'GitHub-Open-Source-Release');
+const distDir = path.resolve(getArg('--checksum-dir', 'dist'));
 const stageRoot = path.join(distDir, 'stage');
 const stagePkgDir = path.join(stageRoot, pkgName);
 const zipName = `${pkgName}-${version}.zip`;
 const zipPath = path.join(distDir, zipName);
 const sumsPath = path.join(distDir, 'SHA256SUMS.txt');
 
-const includeEntries = [
+const defaultIncludes = [
   'SKILL.md',
   'README.md',
   'README.en.md',
@@ -39,7 +39,13 @@ const includeEntries = [
   'install.bat',
   'scripts',
   'templates',
+  'references',
 ];
+
+const includeArg = getArg('--include', '');
+const includeEntries = includeArg
+  ? includeArg.split(',').map((s) => s.trim()).filter(Boolean)
+  : defaultIncludes;
 
 const excludeNames = new Set(['.git', 'dist', '.data', 'node_modules', '.DS_Store', 'Thumbs.db']);
 
@@ -68,12 +74,13 @@ for (const entry of includeEntries) {
 }
 
 if (process.platform === 'win32') {
+  const esc = (p) => p.replace(/'/g, "''");
   execFileSync(
     'powershell',
     [
       '-NoProfile',
       '-Command',
-      `Compress-Archive -Path '${stagePkgDir}' -DestinationPath '${zipPath}' -Force`,
+      `Compress-Archive -Path '${esc(stagePkgDir)}' -DestinationPath '${esc(zipPath)}' -Force`,
     ],
     { stdio: 'inherit' }
   );
@@ -83,8 +90,18 @@ if (process.platform === 'win32') {
 
 fs.rmSync(stageRoot, { recursive: true, force: true });
 
-const hash = crypto.createHash('sha256').update(fs.readFileSync(zipPath)).digest('hex');
-fs.writeFileSync(sumsPath, `${hash}  ${zipName}\n`, 'utf8');
+const archives = fs
+  .readdirSync(distDir)
+  .filter((f) => /\.(?:zip|tar\.gz)$/i.test(f))
+  .sort();
+
+const sumLines = archives.map((file) => {
+  const full = path.join(distDir, file);
+  const hash = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
+  return `${hash}  ${file}`;
+});
+
+fs.writeFileSync(sumsPath, `${sumLines.join('\n')}\n`, 'utf8');
 
 console.log(`✅ Built release package: ${zipPath}`);
-console.log(`✅ SHA256SUMS.txt: ${hash}  ${zipName}`);
+console.log(`✅ SHA256SUMS.txt (${sumLines.length} archive(s)):\n${sumLines.join('\n')}`);

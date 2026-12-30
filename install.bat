@@ -6,6 +6,13 @@ set "SKILL_ID=github-open-source-release"
 set "SRC_DIR=%~dp0"
 if "%SRC_DIR:~-1%"=="\" set "SRC_DIR=%SRC_DIR:~0,-1%"
 set "ARG1=%~1"
+set "NOPAUSE=0"
+if /I "%~1"=="/nopause" (
+  set "NOPAUSE=1"
+  set "ARG1=%~2"
+)
+if /I "%~2"=="/nopause" set "NOPAUSE=1"
+if defined CI set "NOPAUSE=1"
 set "TARGET_DIR="
 set "DETECT_REASON="
 
@@ -130,8 +137,9 @@ if not exist "%PARENT_DIR%" (
 )
 
 if exist "%TARGET_DIR%" (
-  echo [1/2] Removing previous installation...
-  rmdir /s /q "%TARGET_DIR%"
+  echo [1/2] Backing up previous installation...
+  if exist "%TARGET_DIR%.bak" rmdir /s /q "%TARGET_DIR%.bak"
+  move /Y "%TARGET_DIR%" "%TARGET_DIR%.bak" >nul
   if errorlevel 1 goto :ERR_RMDIR
 )
 
@@ -143,30 +151,30 @@ if not exist "%TARGET_DIR%\SKILL.md" goto :ERR_VERIFY
 
 echo.
 echo [OK] Installed successfully to: %TARGET_DIR%
-pause
+if "%NOPAUSE%"=="0" pause
 exit /b 0
 
 :ERR_NO_SKILL
 echo [ERROR] SKILL.md not found in current folder. Please run from extracted skill directory.
-pause
+if "%NOPAUSE%"=="0" pause
 exit /b 1
 
 :ERR_MKDIR
 echo [ERROR] Failed to create target parent directory.
-pause
+if "%NOPAUSE%"=="0" pause
 exit /b 1
 
 :ERR_RMDIR
-echo [ERROR] Failed to remove existing installation at %TARGET_DIR%.
-pause
+echo [ERROR] Failed to back up existing installation at %TARGET_DIR%.
+if "%NOPAUSE%"=="0" pause
 exit /b 1
 
 :ERR_COPY
 echo [ERROR] Failed to copy files to %TARGET_DIR%.
-pause
+if "%NOPAUSE%"=="0" pause
 exit /b 1
 
 :ERR_VERIFY
 echo [ERROR] Verification failed: SKILL.md missing after copy.
-pause
+if "%NOPAUSE%"=="0" pause
 exit /b 1

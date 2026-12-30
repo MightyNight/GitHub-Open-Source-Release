@@ -2,11 +2,15 @@
 set -euo pipefail
 
 SKILL_ID="github-open-source-release"
-REPO_URL="https://github.com/MightyNight/GitHub-Open-Source-Release.git"
-TAR_URL="https://github.com/MightyNight/GitHub-Open-Source-Release/archive/refs/heads/main.tar.gz"
+REPO_OWNER="MightyNight"
+REPO_NAME="GitHub-Open-Source-Release"
+REPO_URL="https://github.com/$REPO_OWNER/$REPO_NAME.git"
+TAR_URL="https://github.com/$REPO_OWNER/$REPO_NAME/archive/refs/heads/main.tar.gz"
+API_LATEST_URL="https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
 
 TARGET="${SKILL_TARGET:-auto}"
-TARGET_DIR="${SKILL_TARGET_DIR:-}"
+TARGET_DIR="${SKILL_TARGET_DIR:-${GOSR_TARGET_DIR:-}}"
+VERSION="${SKILL_VERSION:-${GOSR_VERSION:-}}"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -16,6 +20,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --target)
       TARGET="$2"
+      shift 2
+      ;;
+    --version)
+      VERSION="$2"
       shift 2
       ;;
     *)
@@ -137,8 +145,13 @@ install_to_dir() {
 
   if command -v git >/dev/null 2>&1; then
     if [ -d "$dest/.git" ]; then
-      echo "   [1/2] Updating existing repository via git pull..."
-      git -C "$dest" pull --ff-only
+      echo "   [1/2] Updating existing repository via git..."
+      if [ -n "$VERSION" ]; then
+        git -C "$dest" fetch --tags origin
+        git -C "$dest" checkout --detach "$VERSION"
+      else
+        git -C "$dest" pull --ff-only
+      fi
     else
       if [ -d "$dest" ]; then
         local backup="${dest}.bak-$(date +%Y%m%d%H%M%S)"
@@ -146,20 +159,92 @@ install_to_dir() {
         mv "$dest" "$backup"
       fi
       echo "   [1/2] Cloning repository..."
-      git clone "$REPO_URL" "$dest"
+      if [ -n "$VERSION" ]; then
+        git clone --branch "$VERSION" --depth 1 "$REPO_URL" "$dest"
+      else
+        git clone "$REPO_URL" "$dest"
+      fi
     fi
   else
-    echo "   [1/2] git not found, downloading archive from GitHub..."
+    echo "   [1/2] git not found, downloading verified Release archive from GitHub..."
     local tmp_dir
     tmp_dir="$(mktemp -d)"
-    curl -fsSL "$TAR_URL" -o "$tmp_dir/main.tar.gz"
-    tar -xzf "$tmp_dir/main.tar.gz" -C "$tmp_dir"
-    rm -rf "$dest"
-    local extracted="$tmp_dir/GitHub-Open-Source-Release-main"
-    if [ ! -d "$extracted" ]; then
-      extracted="$(find "$tmp_dir" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+    local rel_tag="$VERSION"
+    if [ -z "$rel_tag" ]; then
+      rel_tag="$(curl --proto '=https' --tlsv1.2 -fsSL -H 'Accept: application/vnd.github+json' "$API_LATEST_URL" 2>/dev/null | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
     fi
-    mv "$extracted" "$dest"
+
+    local extracted=""
+    if [ -n "$rel_tag" ]; then
+      case "$rel_tag" in
+        v*) ;;
+        *) rel_tag="v$rel_tag" ;;
+      esac
+      local asset_name="$REPO_NAME-$rel_tag.zip"
+      local asset_url="https://github.com/$REPO_OWNER/$REPO_NAME/releases/download/$rel_tag/$asset_name"
+      local sums_url="https://github.com/$REPO_OWNER/$REPO_NAME/releases/download/$rel_tag/SHA256SUMS.txt"
+      echo "   Downloading $asset_name ..."
+      curl --proto '=https' --tlsv1.2 -fsSL "$asset_url" -o "$tmp_dir/$asset_name"
+      curl --proto '=https' --tlsv1.2 -fsSL "$sums_url" -o "$tmp_dir/SHA256SUMS.txt"
+      local expected actual
+      expected="$(grep -E "[[:space:]]${asset_name}$" "$tmp_dir/SHA256SUMS.txt" | awk '{print tolower($1)}' | head -n 1)"
+      if [ -z "$expected" ]; then
+        echo "[ERROR] SHA256SUMS.txt missing entry for $asset_name" >&2
+        rm -rf "$tmp_dir"
+        exit 1
+      fi
+      if command -v sha256sum >/dev/null 2>&1; then
+        actual="$(sha256sum "$tmp_dir/$asset_name" | awk '{print tolower($1)}')"
+      elif command -v shasum >/dev/null 2>&1; then
+        actual="$(shasum -a 256 "$tmp_dir/$asset_name" | awk '{print tolower($1)}')"
+      else
+        echo "[ERROR] Neither sha256sum nor shasum found to verify archive." >&2
+        rm -rf "$tmp_dir"
+        exit 1
+      fi
+      if [ "$actual" != "$expected" ]; then
+        echo "[ERROR] SHA256 mismatch for $asset_name (expected $expected, got $actual)" >&2
+        rm -rf "$tmp_dir"
+        exit 1
+      fi
+      echo "   SHA256 verified OK."
+      if command -v unzip >/dev/null 2>&1; then
+        unzip -q "$tmp_dir/$asset_name" -d "$tmp_dir/out"
+      elif command -v python3 >/dev/null 2>&1; then
+        python3 -m zipfile -e "$tmp_dir/$asset_name" "$tmp_dir/out"
+      else
+        echo "[ERROR] Neither unzip nor python3 found to extract zip archive." >&2
+        rm -rf "$tmp_dir"
+        exit 1
+      fi
+      extracted="$(find "$tmp_dir/out" -maxdepth 2 -type f -name 'SKILL.md' -exec dirname {} \; | head -n 1)"
+    else
+      echo "   [Warning] No Release found; falling back to unverified main branch archive." >&2
+      curl --proto '=https' --tlsv1.2 -fsSL "$TAR_URL" -o "$tmp_dir/main.tar.gz"
+      mkdir -p "$tmp_dir/out"
+      tar -xzf "$tmp_dir/main.tar.gz" -C "$tmp_dir/out"
+      extracted="$(find "$tmp_dir/out" -maxdepth 2 -type f -name 'SKILL.md' -exec dirname {} \; | head -n 1)"
+    fi
+
+    if [ -z "$extracted" ] || [ ! -f "$extracted/SKILL.md" ]; then
+      echo "[ERROR] Extracted directory with SKILL.md not found." >&2
+      rm -rf "$tmp_dir"
+      exit 1
+    fi
+
+    local backup=""
+    if [ -d "$dest" ]; then
+      backup="${dest}.bak-$(date +%Y%m%d%H%M%S)"
+      echo "   Backing up existing directory to $backup ..."
+      mv "$dest" "$backup"
+    fi
+    if ! mv "$extracted" "$dest"; then
+      if [ -n "$backup" ] && [ -d "$backup" ] && [ ! -d "$dest" ]; then
+        mv "$backup" "$dest"
+      fi
+      rm -rf "$tmp_dir"
+      exit 1
+    fi
     rm -rf "$tmp_dir"
   fi
 

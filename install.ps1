@@ -1,12 +1,27 @@
 ﻿param(
     [string]$TargetDir = "",
-    [string]$Target = ""
+    [string]$Target = "",
+    [string]$Version = ""
 )
 
 $ErrorActionPreference = "Stop"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $SkillId = "github-open-source-release"
-$RepoUrl = "https://github.com/MightyNight/GitHub-Open-Source-Release.git"
-$ZipUrl = "https://github.com/MightyNight/GitHub-Open-Source-Release/archive/refs/heads/main.zip"
+$RepoOwner = "MightyNight"
+$RepoName = "GitHub-Open-Source-Release"
+$RepoUrl = "https://github.com/$RepoOwner/$RepoName.git"
+$ZipUrl = "https://github.com/$RepoOwner/$RepoName/archive/refs/heads/main.zip"
+$ApiLatestUrl = "https://api.github.com/repos/$RepoOwner/$RepoName/releases/latest"
+
+if (-not $Version -and $env:SKILL_VERSION) {
+    $Version = $env:SKILL_VERSION
+}
+if (-not $Version -and $env:GOSR_VERSION) {
+    $Version = $env:GOSR_VERSION
+}
+if (-not $TargetDir -and $env:GOSR_TARGET_DIR) {
+    $TargetDir = $env:GOSR_TARGET_DIR
+}
 
 if (-not $TargetDir -and $env:SKILL_TARGET_DIR) {
     $TargetDir = $env:SKILL_TARGET_DIR
@@ -121,9 +136,16 @@ function Install-ToDir([string]$DestDir, [string]$Label) {
     $gitCmd = Get-Command git -ErrorAction SilentlyContinue
     if ($gitCmd) {
         if (Test-Path (Join-Path $DestDir ".git")) {
-            Write-Host "   [1/2] Updating existing repository via git pull..." -ForegroundColor Yellow
-            & git -C $DestDir pull --ff-only
-            if ($LASTEXITCODE -ne 0) { throw "git pull failed in $DestDir" }
+            Write-Host "   [1/2] Updating existing repository via git..." -ForegroundColor Yellow
+            if ($Version) {
+                & git -C $DestDir fetch --tags origin
+                if ($LASTEXITCODE -ne 0) { throw "git fetch failed in $DestDir" }
+                & git -C $DestDir checkout --detach $Version
+                if ($LASTEXITCODE -ne 0) { throw "git checkout $Version failed in $DestDir" }
+            } else {
+                & git -C $DestDir pull --ff-only
+                if ($LASTEXITCODE -ne 0) { throw "git pull failed in $DestDir" }
+            }
         } else {
             if (Test-Path $DestDir) {
                 $backup = "${DestDir}.bak-$(Get-Date -Format 'yyyyMMddHHmmss')"
@@ -131,29 +153,71 @@ function Install-ToDir([string]$DestDir, [string]$Label) {
                 Move-Item -Path $DestDir -Destination $backup -Force
             }
             Write-Host "   [1/2] Cloning repository..." -ForegroundColor Yellow
-            & git clone $RepoUrl $DestDir
-            if ($LASTEXITCODE -ne 0) { throw "git clone failed for $DestDir" }
+            if ($Version) {
+                & git clone --branch $Version --depth 1 $RepoUrl $DestDir
+                if ($LASTEXITCODE -ne 0) { throw "git clone $Version failed for $DestDir" }
+            } else {
+                & git clone $RepoUrl $DestDir
+                if ($LASTEXITCODE -ne 0) { throw "git clone failed for $DestDir" }
+            }
         }
     } else {
-        Write-Host "   [1/2] git not found, downloading archive from GitHub..." -ForegroundColor Yellow
+        Write-Host "   [1/2] git not found, downloading verified Release archive from GitHub..." -ForegroundColor Yellow
         $tmpRoot = Join-Path $env:TEMP ("gosr-" + [Guid]::NewGuid().ToString("N"))
         New-Item -ItemType Directory -Path $tmpRoot -Force | Out-Null
-        $zipFile = Join-Path $tmpRoot "main.zip"
+        $backupDir = ""
         try {
-            Invoke-WebRequest -Uri $ZipUrl -OutFile $zipFile -UseBasicParsing
-            Expand-Archive -Path $zipFile -DestinationPath $tmpRoot -Force
-            $extracted = Join-Path $tmpRoot "GitHub-Open-Source-Release-main"
-            if (-not (Test-Path $extracted)) {
-                $fallback = Get-ChildItem -Path $tmpRoot -Directory | Select-Object -First 1
-                if ($fallback) { $extracted = $fallback.FullName }
+            $relTag = $Version
+            if (-not $relTag) {
+                try {
+                    $relMeta = Invoke-RestMethod -Uri $ApiLatestUrl -Headers @{ "Accept" = "application/vnd.github+json"; "User-Agent" = "$RepoName-installer" }
+                    if ($relMeta -and $relMeta.tag_name) { $relTag = [string]$relMeta.tag_name }
+                } catch {}
             }
-            if (-not (Test-Path $extracted)) {
-                throw "Extracted folder not found."
+
+            $zipFile = Join-Path $tmpRoot "pkg.zip"
+            if ($relTag) {
+                $normTag = if ($relTag.StartsWith("v")) { $relTag } else { "v$relTag" }
+                $assetName = "$RepoName-$normTag.zip"
+                $assetUrl = "https://github.com/$RepoOwner/$RepoName/releases/download/$normTag/$assetName"
+                $sumsUrl = "https://github.com/$RepoOwner/$RepoName/releases/download/$normTag/SHA256SUMS.txt"
+                $sumsFile = Join-Path $tmpRoot "SHA256SUMS.txt"
+                Write-Host "   Downloading $assetName ..." -ForegroundColor Gray
+                Invoke-WebRequest -Uri $assetUrl -OutFile $zipFile -UseBasicParsing
+                Invoke-WebRequest -Uri $sumsUrl -OutFile $sumsFile -UseBasicParsing
+                $expectedLine = Get-Content $sumsFile | Where-Object { $_ -match "\s+$([regex]::Escape($assetName))$" } | Select-Object -First 1
+                if (-not $expectedLine) {
+                    throw "SHA256SUMS.txt missing entry for $assetName"
+                }
+                $expectedHash = ($expectedLine -split '\s+')[0].ToLowerInvariant()
+                $actualHash = (Get-FileHash -Path $zipFile -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($actualHash -ne $expectedHash) {
+                    throw "SHA256 mismatch for $assetName (expected $expectedHash, got $actualHash)"
+                }
+                Write-Host "   SHA256 verified OK." -ForegroundColor Green
+            } else {
+                Write-Host "   [Warning] No Release found; falling back to unverified main branch archive." -ForegroundColor Yellow
+                Invoke-WebRequest -Uri $ZipUrl -OutFile $zipFile -UseBasicParsing
+            }
+
+            Expand-Archive -Path $zipFile -DestinationPath $tmpRoot -Force
+            $extracted = Get-ChildItem -Path $tmpRoot -Directory | Where-Object { Test-Path (Join-Path $_.FullName "SKILL.md") } | Select-Object -First 1
+            if (-not $extracted) {
+                throw "Extracted folder with SKILL.md not found."
             }
             if (Test-Path $DestDir) {
-                Remove-Item -Path $DestDir -Recurse -Force
+                $backupDir = "${DestDir}.bak-$(Get-Date -Format 'yyyyMMddHHmmss')"
+                Write-Host "   Backing up existing directory to $backupDir ..." -ForegroundColor Gray
+                Move-Item -Path $DestDir -Destination $backupDir -Force
             }
-            Move-Item -Path $extracted -Destination $DestDir -Force
+            try {
+                Move-Item -Path $extracted.FullName -Destination $DestDir -Force
+            } catch {
+                if ($backupDir -and (Test-Path $backupDir) -and -not (Test-Path $DestDir)) {
+                    Move-Item -Path $backupDir -Destination $DestDir -Force
+                }
+                throw
+            }
         } finally {
             Remove-Item -Path $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
         }
